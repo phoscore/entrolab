@@ -5,13 +5,13 @@ export const questions=[
    "Zwei weit getrennte Modellkörper behalten ihre Massen. Ihr Abstand verdoppelt sich. Was geschieht ungefähr mit der Anziehung?",
    "Sie sinkt auf ein Viertel.",
    "Sie halbiert sich.",
-   "Bei Abständen weit über der Glättungslänge folgt die Newtonsche Kraft dem inversen Abstandsquadrat."
+   "Verdoppelt sich der Abstand, sinkt die Anziehung auf ein Viertel: Bei großen Abständen gilt F ∝ 1/r². Nahe der Glättungslänge weicht das Modell davon ab."
   ],
   [
    "Two well-separated model bodies keep their masses. Their separation doubles. What happens to the attraction?",
    "It drops to a quarter.",
    "It halves.",
-   "Far above the softening length, Newtonian force follows an inverse-square law."
+   "Doubling the separation reduces the attraction to one quarter: far above the softening length, F ∝ 1/r². Near that length, the model differs from this law."
   ]
  ],
  [
@@ -20,13 +20,13 @@ export const questions=[
    "Verdopple im Rechner die Masse des nicht rotierenden Lochs. Was macht der Schwarzschildradius?",
    "Er verdoppelt sich.",
    "Er bleibt gleich.",
-   "Im Schwarzschild-Modell ist der Radius proportional zur Masse."
+   "rₛ = 2GM/c²: Der Schwarzschildradius wächst proportional zur Masse. Doppelte Masse bedeutet doppelt so großen Radius."
   ],
   [
    "Double the mass of the nonrotating hole. What happens to its Schwarzschild radius?",
    "It doubles.",
    "It stays the same.",
-   "In the Schwarzschild model the radius is proportional to mass."
+   "rₛ = 2GM/c²: The Schwarzschild radius grows in proportion to mass. Twice the mass means twice the radius."
   ]
  ],
  [
@@ -35,13 +35,13 @@ export const questions=[
    "Zwei Modellsterne haben dieselbe Masse. Welcher hat die höhere mittlere Dichte?",
    "Der kleinere.",
    "Beide haben dieselbe Dichte.",
-   "Dieselbe Masse verteilt sich beim kleineren Objekt auf weniger Volumen."
+   "Bei gleicher Masse verteilt sich die Masse des kleineren Sterns auf weniger Volumen. Deshalb ist seine mittlere Dichte höher."
   ],
   [
    "Two model stars have the same mass. Which has higher mean density?",
    "The smaller one.",
    "Both have the same density.",
-   "The same mass occupies less volume in the smaller object."
+   "With the same mass, the smaller star occupies less volume. Its mean density is therefore higher."
   ]
  ],
  [
@@ -50,13 +50,13 @@ export const questions=[
    "Die Gas-Kammern haben dieselbe Teilchenmasse. Ist jedes Teilchen in der wärmeren Kammer schneller?",
    "Nein, die Verteilungen überlappen.",
    "Ja, alle sind schneller.",
-   "Die typische Geschwindigkeit steigt, einzelne Geschwindigkeiten streuen."
+   "Nein. Höhere Temperatur verschiebt die Geschwindigkeitsverteilung nach oben, aber die Verteilungen überlappen: Manche Teilchen im kälteren Gas sind schneller."
   ],
   [
    "Both chambers use the same particle mass. Is every particle in the warmer chamber faster?",
    "No, the distributions overlap.",
    "Yes, each is faster.",
-   "Typical speeds increase, but individual speeds vary."
+   "No. Higher temperature shifts the speed distribution upward, but the distributions overlap: some particles in the colder gas are faster."
   ]
  ],
  [
@@ -65,13 +65,13 @@ export const questions=[
    "Kann die Markerentropie nach einem einzelnen Schritt sinken?",
    "Ja.",
    "Nein.",
-   "Die Zufallswechsel können zu einem selteneren Makrozustand führen."
+   "Ja. Zufällige Wechsel können die Marker in eine Verteilung mit weniger möglichen Anordnungen Ω bringen. Dann sinkt die Zählentropie ln Ω."
   ],
   [
    "Can marker entropy fall on a single step?",
    "Yes.",
    "No.",
-   "Random switches can lead to a less common macrostate."
+   "Yes. Random switches can move the markers into a distribution with fewer possible arrangements Ω. The counting entropy ln Ω then falls."
   ]
  ],
  [
@@ -80,13 +80,13 @@ export const questions=[
    "Zwei verbundene Körper haben dieselbe Temperatur. Was zeigt das Wärmemodell?",
    "Keinen Netto-Wärmefluss.",
    "Einen Fluss zum größeren Körper.",
-   "Der Wärmefluss im Modell wird von der Temperaturdifferenz angetrieben."
+   "Nein. Bei gleicher Temperatur ist ΔT = 0; das Modell berechnet deshalb keinen Netto-Wärmefluss."
   ],
   [
    "Two connected bodies are at the same temperature. What does the heat model show?",
    "No net heat flow.",
    "Heat flows to the larger body.",
-   "Temperature difference drives heat flow in this model."
+   "No. Equal temperatures mean ΔT = 0, so the model calculates no net heat flow."
   ]
  ],
  [
@@ -95,13 +95,13 @@ export const questions=[
    "Die Quellladung wechselt von Plus zu Minus. Wie ändert sich die Feldrichtung am gleichen Ort?",
    "Sie kehrt sich um.",
    "Sie bleibt gleich.",
-   "Die Feldrichtung ist die Kraftrichtung auf eine positive Probeladung."
+   "Das Feld kehrt sich um: Seine Richtung zeigt die Kraft auf eine positive Probeladung, und das Vorzeichen der Quellladung hat gewechselt."
   ],
   [
    "The source charge switches from positive to negative. What happens to the field direction at the same point?",
    "It reverses.",
    "It stays the same.",
-   "The field points in the direction a positive test charge would be pushed."
+   "The field reverses: its direction shows the force on a positive test charge, and the source charge has changed sign."
   ]
  ],
  [
@@ -110,13 +110,13 @@ export const questions=[
    "Zwei gleich energiereiche Photonen fliegen gegeneinander. Wie groß ist der Gesamtimpuls?",
    "Null.",
    "Doppelt so groß wie jeder Einzelimpuls.",
-   "Die entgegengesetzten Impulse heben sich auf. Die Energien addieren sich."
+   "Der Gesamtimpuls ist null, weil sich die gleich großen, entgegengesetzten Impulse aufheben. Die Energien der Photonen addieren sich."
   ],
   [
    "Two photons with equal energy travel in opposite directions. What is their total momentum?",
    "Zero.",
    "Twice the individual momentum.",
-   "The opposing momenta cancel. Their energies add."
+   "Total momentum is zero because the equal, opposite momenta cancel. The photons’ energies add."
   ]
  ],
  [
@@ -125,13 +125,13 @@ export const questions=[
    "Zwei Sterne liegen auf der Himmelskarte nah beisammen. Sind sie auch räumlich nah?",
    "Nicht unbedingt.",
    "Immer.",
-   "Die Himmelskarte zeigt Blickrichtungen. Der Abstand zur Sonne ist eine zusätzliche Koordinate."
+   "Nein. Die Himmelskarte zeigt Winkelrichtungen, keine räumlichen Abstände. Dafür braucht man zusätzliche Entfernungsdaten."
   ],
   [
    "Two stars appear close together on the sky map. Are they necessarily close in space?",
    "Not necessarily.",
    "Always.",
-   "The map shows directions. Distance from the Sun is an extra coordinate."
+   "No. The sky map shows angular directions, not spatial distances. Those require additional distance data."
   ]
  ],
  [
@@ -140,13 +140,13 @@ export const questions=[
    "Eine Sonde überquert die Heliopause. Wirkt die Sonnengravitation weiter?",
    "Ja.",
    "Nein.",
-   "Die Heliopause markiert eine Plasmagrenze. Gravitation reicht darüber hinaus."
+   "Ja. Die Heliopause trennt Bereiche des Sonnenwinds und des interstellaren Plasmas; sie ist keine Grenze der Gravitation."
   ],
   [
    "A probe crosses the heliopause. Does solar gravity still act on it?",
    "Yes.",
    "No.",
-   "The heliopause is a plasma boundary. Gravity extends beyond it."
+   "Yes. The heliopause separates regions of solar-wind and interstellar plasma; it is not a boundary of gravity."
   ]
  ],
  [
@@ -155,13 +155,13 @@ export const questions=[
    "Eine Illustration zeigt heftiges Leuchten. Ist die Helligkeit ein Messwert?",
    "Nur wenn sie ausdrücklich als solcher belegt ist.",
    "Ja, immer.",
-   "Quellen und Modellgrenzen erklären, welche Größen quantitativ sind."
+   "Nur wenn Quelle oder Modell die Helligkeit ausdrücklich als Messgröße ausweisen. Das Leuchten einer Illustration allein ist kein Messwert."
   ],
   [
    "An illustration shows a bright glow. Is its brightness a measurement?",
    "Only if explicitly supported as one.",
    "Yes, always.",
-   "Sources and model limits identify the quantitative quantities."
+   "Only if a source or model explicitly identifies brightness as a measured quantity. An illustration’s glow alone is not a measurement."
   ]
  ],
  [
@@ -170,13 +170,13 @@ export const questions=[
    "Ein Modell passt innerhalb seines Gültigkeitsbereichs. Ist es damit überall bestätigt?",
    "Nein.",
    "Ja.",
-   "Außerhalb der Annahmen können zusätzliche Effekte wichtig werden."
+   "Nein. Ein Modell beantwortet Fragen nur unter seinen Annahmen und innerhalb seines Gültigkeitsbereichs. Außerhalb können wichtige Effekte fehlen."
   ],
   [
    "A model works within its stated domain. Does that confirm it everywhere?",
    "No.",
    "Yes.",
-   "Outside its assumptions, other effects can matter."
+   "No. A model answers questions only under its assumptions and within its stated range. Important effects may be missing outside it."
   ]
  ]
 ];

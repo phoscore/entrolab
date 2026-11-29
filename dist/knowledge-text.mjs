@@ -353,8 +353,8 @@ const messages={
     "Gravity and numerical orbits"
   ],
   "k.model.gravity.overview": [
-    "Wie Masse und Anfangsgeschwindigkeit die Bewegung bestimmen. Satelliten sind ein reales Anwendungsbeispiel; unsere Startbahnen sind idealisiert.",
-    "How mass and initial velocity determine motion. Satellites are a real application; our initial orbits are idealised."
+    "Gravitation lenkt Körper ab. Masse, Startposition und Startgeschwindigkeit bestimmen gemeinsam, ob sie kreisen, entkommen oder zusammenstoßen. Satelliten sind ein reales Anwendungsbeispiel; unsere Startbahnen sind idealisiert.",
+    "Gravity deflects bodies. Mass, starting position and velocity together determine whether they orbit, escape or collide. Satellites are a real application; our starting orbits are idealised."
   ],
   "k.model.gravity.method": [
     "Paarweise geglättete Newton-Beschleunigungen; bestehendes Velocity-Verlet-Verfahren und adaptive Begegnungsschritte. 800 Schritte pro Bild, bis 60 Körper. Vorhersage: höchstens 12 Körper, 1500 Schritte und 301 gespeicherte Punkte. Kollisionen verwenden Erddichte für Planeten, Sonnendichte für Sterne und den Schwarzschild-Radius für BH; Absorption ist vereinfachtes Verschmelzen.",
@@ -381,8 +381,8 @@ const messages={
     "Schwarzschild and Hawking calculator"
   ],
   "k.model.blackhole.overview": [
-    "Wie Radius und theoretische Strahlung im nicht rotierenden, ungeladenen Modell mit Masse skalieren.",
-    "How radius and theoretical radiation scale with mass in the non-rotating, uncharged model."
+    "Mehr Masse bedeutet im Schwarzschild-Modell einen größeren Horizont-Radius und eine niedrigere theoretische Hawking-Temperatur. Das Modell nimmt ein ungeladenes, nicht rotierendes Loch an.",
+    "In the Schwarzschild model, more mass means a larger horizon radius and a lower theoretical Hawking temperature. The model assumes an uncharged, non-rotating black hole."
   ],
   "k.model.blackhole.method": [
     "Geschlossene Formeln innerhalb der Schwarzschild-/semiklassischen Annahmen; P und τ als idealisierte Photonen-Modellschätzungen.",
@@ -409,8 +409,8 @@ const messages={
     "Extreme objects: chosen examples"
   ],
   "k.model.objects.overview": [
-    "Sternreste und ein Schwarzschild-Loch mit klar getrennten Radien vergleichen.",
-    "Compare stellar remnants and a Schwarzschild black hole with distinct radius meanings."
+    "Dichte Sternreste sind nicht automatisch Schwarze Löcher: Druck in ihrer Materie kann sie gegen die Gravitation stützen. Das Lab vergleicht festgelegte Beispielradien mit einem Schwarzschild-Horizont.",
+    "Dense stellar remnants are not automatically black holes: pressure in their matter can support them against gravity. The lab compares chosen example radii with a Schwarzschild horizon."
   ],
   "k.model.objects.method": [
     "Weißer Zwerg: 0,6 M☉ und 7000 km. Neutronenstern: 1,4 M☉ und 12 km. Nur die BH-Masse ist variabel. Mittlere Dichte aus sphärischem Volumen; keine gelöste Zustandsgleichung.",
@@ -437,8 +437,8 @@ const messages={
     "What temperature measures"
   ],
   "k.model.temperature.overview": [
-    "Temperaturgrößenordnungen verstehen, ohne Temperatur mit Gesamtenergie zu verwechseln.",
-    "Understand temperature scales without confusing temperature with total energy."
+    "Vergleiche sehr unterschiedliche Temperaturen. Der Temperaturwert allein sagt nicht, wie viel Gesamtenergie ein Körper enthält.",
+    "Compare very different temperatures. Temperature alone does not tell you how much total energy a body contains."
   ],
   "k.model.temperature.method": [
     "Exakter SI-Offset, numerisch in Gleitkomma. Vergleichswerte und logarithmische Sliderposition; kein Material-, Gas- oder Wärmedynamik-Solver.",
@@ -465,8 +465,8 @@ const messages={
     "Distinguishable two-state markers"
   ],
   "k.model.markers.overview": [
-    "Viele konkrete Muster können dieselbe Linksanzahl besitzen. Häufigkeit ergibt sich aus der gewählten Zählweise.",
-    "Many concrete patterns can share the same left count. Frequency follows from the chosen counting convention."
+    "Dieselbe Anzahl links kann aus vielen verschiedenen Marker-Mustern entstehen. Das Modell zählt, wie viele Muster zu jeder Anzahl passen.",
+    "The same number on the left can result from many different marker patterns. The model counts how many patterns fit each total."
   ],
   "k.model.markers.method": [
     "N = 1–512 Boolean-Marker; BigInt-Zählung. Pro Mischschritt unabhängiger Seitenwechsel mit q=1/4. Die stationäre Verteilung ist binomial.",
@@ -493,8 +493,8 @@ const messages={
     "Two isolated thermal bodies"
   ],
   "k.model.thermal.overview": [
-    "Passive Energieübertragung mit erhaltener Energie und nichtnegativer Gesamtentropieproduktion.",
-    "Passive energy transfer with conserved energy and nonnegative total entropy production."
+    "Wärme fließt vom wärmeren zum kälteren Körper. Im isolierten Modell bleibt die Energie erhalten; die Gesamtentropie nimmt zu oder bleibt gleich.",
+    "Heat flows from the warmer body to the colder one. In this isolated model, energy is conserved and total entropy increases or stays the same."
   ],
   "k.model.thermal.method": [
     "Analytische Lösung für zwei intern homogene Körper mit konstantem C_A, C_B und positivem G_th. Keine neue numerische Integration.",
@@ -593,8 +593,8 @@ const messages={
     "Bodies attract one another and move with their chosen initial velocities."
   ],
   "k.question.gravity.cause": [
-    "Seitliche Bewegung und fortlaufende gravitative Ablenkung können eine Umlaufbahn ermöglichen. Die Startwerte entscheiden auch darüber, ob eine Bahn gebunden ist.",
-    "Tangential motion and continual gravitational deflection can produce an orbit. Initial conditions also determine whether a trajectory is bound."
+    "Ein Körper auf einer Umlaufbahn fällt ständig zum Zentralkörper hin, bewegt sich aber zugleich seitwärts und verfehlt ihn. Ob er gebunden bleibt, hängt von Gravitation und Startbewegung ab.",
+    "An orbiting body is continually falling toward the central body, but it also moves sideways and keeps missing it. Whether it stays bound depends on gravity and its initial motion."
   ],
   "k.question.gravity.use": [
     "So lassen sich Satellitenbahnen und Raumfahrtmanöver grundsätzlich verstehen; konkrete Missionen benötigen genauere Daten und Modelle.",
@@ -677,8 +677,8 @@ const messages={
     "The comparison uses two chosen stellar-remnant examples and a Schwarzschild black hole."
   ],
   "k.question.objects.cause": [
-    "Gravitation und mikrophysikalische Stützung bestimmen die Struktur. Hier werden die Sternradien vorgegeben; wir lösen keine Sternentwicklung oder Zustandsgleichung.",
-    "Gravity and microscopic support determine structure. Stellar radii are prescribed here; we solve neither stellar evolution nor an equation of state."
+    "Dichte allein reicht nicht: Druck in einem Weißen Zwerg oder Neutronenstern stützt seine Materie gegen die Gravitation. Wird diese Stützung für die vorhandene Masse unzureichend, kann der Rest weiter kollabieren. Die genaue Grenze hängt davon ab, wie Materie unter extremem Druck reagiert; dieses Lab gibt Radien vor und berechnet keine Sternstruktur.",
+    "Density alone is not enough: pressure in a white dwarf or neutron star supports its matter against gravity. If that support is insufficient for its mass, the remnant can collapse further. The exact limit depends on how matter behaves under extreme pressure; this lab prescribes radii and does not calculate stellar structure."
   ],
   "k.question.objects.use": [
     "Weiße Zwerge und Pulsare machen kompakte Sternreste astronomisch zugänglich. Nicht jeder Neutronenstern wird als Pulsar beobachtet.",
@@ -717,8 +717,8 @@ const messages={
     "The scale compares temperatures, not complete energy contents of arbitrary materials."
   ],
   "k.question.temperature.cause": [
-    "Temperatur allein genügt nicht: Menge, Stoff und Zustand sind ebenfalls wichtig. Ein winziges heißes System kann weniger Energie enthalten als ein sehr großes kühleres.",
-    "Temperature alone is insufficient: amount, material and state also matter. A tiny hot system can contain less energy than a much larger cooler one."
+    "Nein: Temperatur allein verrät nicht, wie viel Gesamtenergie ein Körper enthält. Dafür zählen auch seine Menge, der Stoff und sein Zustand. Ein winziges heißes System kann weniger Energie enthalten als ein sehr großes kühleres.",
+    "No: temperature alone does not tell you how much total energy a body contains. Its amount, material and state matter too. A tiny hot system can contain less energy than a much larger cooler one."
   ],
   "k.question.temperature.use": [
     "Das ist für Heizungen und Kühlung ebenso wichtig wie beim Vergleich mit Sternplasmen. Die physikalischen Bedingungen sind dabei verschieden.",
