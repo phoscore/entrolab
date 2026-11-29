@@ -29,7 +29,7 @@ test('all eight headings share their order, bilingual explanations and local inp
     assert.equal(await lab.locator('.input-convention').count(),['explorer','science'].includes(id)?0:1);
     assert.equal(await lab.locator('details.learning-question, details[data-lab-question]').count(),id==='entropy'?4:2);
     await p.locator('[data-language=en]').click();
-    assert.match(await help.textContent(),/What does this mean/);
+    assert.match(await help.textContent(),id==='matter'?/What is an electric field\?/:/What does this mean/);
     assert.equal(await p.locator('.brand small').textContent(),'v0.9.5');
     if(width===1440&&['explorer','matter'].includes(id)){
      await help.locator(':scope > summary').press('Enter');
