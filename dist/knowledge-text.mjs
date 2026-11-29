@@ -353,8 +353,8 @@ const messages={
     "Gravity and numerical orbits"
   ],
   "k.model.gravity.overview": [
-    "Gravitation lenkt Körper ab. Masse, Startposition und Startgeschwindigkeit bestimmen gemeinsam, ob sie kreisen, entkommen oder zusammenstoßen. Satelliten sind ein reales Anwendungsbeispiel; unsere Startbahnen sind idealisiert.",
-    "Gravity deflects bodies. Mass, starting position and velocity together determine whether they orbit, escape or collide. Satellites are a real application; our starting orbits are idealised."
+    "Masse, Startposition und Startgeschwindigkeit bestimmen, ob Körper kreisen, entkommen oder zusammenstoßen. Das Prinzip gilt auch für Satelliten.",
+    "Mass, starting position and velocity determine whether bodies orbit, escape or collide. The same principle applies to satellites."
   ],
   "k.model.gravity.method": [
     "Paarweise geglättete Newton-Beschleunigungen; bestehendes Velocity-Verlet-Verfahren und adaptive Begegnungsschritte. 800 Schritte pro Bild, bis 60 Körper. Vorhersage: höchstens 12 Körper, 1500 Schritte und 301 gespeicherte Punkte. Kollisionen verwenden Erddichte für Planeten, Sonnendichte für Sterne und den Schwarzschild-Radius für BH; Absorption ist vereinfachtes Verschmelzen.",
@@ -381,8 +381,8 @@ const messages={
     "Schwarzschild and Hawking calculator"
   ],
   "k.model.blackhole.overview": [
-    "Mehr Masse bedeutet im Schwarzschild-Modell einen größeren Horizont-Radius und eine niedrigere theoretische Hawking-Temperatur. Das Modell nimmt ein ungeladenes, nicht rotierendes Loch an.",
-    "In the Schwarzschild model, more mass means a larger horizon radius and a lower theoretical Hawking temperature. The model assumes an uncharged, non-rotating black hole."
+    "Im Schwarzschild-Modell hat ein massereicheres Schwarzes Loch einen größeren Horizont und eine niedrigere theoretische Hawking-Temperatur.",
+    "In the Schwarzschild model, more mass means a larger horizon and a lower theoretical Hawking temperature."
   ],
   "k.model.blackhole.method": [
     "Geschlossene Formeln innerhalb der Schwarzschild-/semiklassischen Annahmen; P und τ als idealisierte Photonen-Modellschätzungen.",
@@ -409,8 +409,8 @@ const messages={
     "Extreme objects: chosen examples"
   ],
   "k.model.objects.overview": [
-    "Dichte Sternreste sind nicht automatisch Schwarze Löcher: Druck in ihrer Materie kann sie gegen die Gravitation stützen. Das Lab vergleicht festgelegte Beispielradien mit einem Schwarzschild-Horizont.",
-    "Dense stellar remnants are not automatically black holes: pressure in their matter can support them against gravity. The lab compares chosen example radii with a Schwarzschild horizon."
+    "Druck kann dichte Sternreste gegen die Gravitation stützen. Vergleiche ihre Beispielradien mit einem Schwarzschild-Horizont.",
+    "Pressure can support dense stellar remnants against gravity. Compare example radii with a Schwarzschild horizon."
   ],
   "k.model.objects.method": [
     "Weißer Zwerg: 0,6 M☉ und 7000 km. Neutronenstern: 1,4 M☉ und 12 km. Nur die BH-Masse ist variabel. Mittlere Dichte aus sphärischem Volumen; keine gelöste Zustandsgleichung.",
@@ -593,8 +593,8 @@ const messages={
     "Bodies attract one another and move with their chosen initial velocities."
   ],
   "k.question.gravity.cause": [
-    "Ein Körper auf einer Umlaufbahn fällt ständig zum Zentralkörper hin, bewegt sich aber zugleich seitwärts und verfehlt ihn. Ob er gebunden bleibt, hängt von Gravitation und Startbewegung ab.",
-    "An orbiting body is continually falling toward the central body, but it also moves sideways and keeps missing it. Whether it stays bound depends on gravity and its initial motion."
+    "Bei einer Umlaufbahn um einen dominanten Zentralkörper fällt der kleinere Körper ständig zu ihm hin, bewegt sich aber zugleich seitwärts und verfehlt ihn. Ob er gebunden bleibt, hängt von Gravitation und Startbewegung ab.",
+    "In an orbit around a dominant central body, the smaller body is continually falling toward it, but it also moves sideways and keeps missing it. Whether it stays bound depends on gravity and its initial motion."
   ],
   "k.question.gravity.use": [
     "So lassen sich Satellitenbahnen und Raumfahrtmanöver grundsätzlich verstehen; konkrete Missionen benötigen genauere Daten und Modelle.",
@@ -797,8 +797,8 @@ const messages={
     "Two isolated model bodies exchange energy. A need not be the warmer one."
   ],
   "k.question.thermal.cause": [
-    "Das passive Leitwertgesetz P = G_th(T_A−T_B) bestimmt bei positivem G_th die Flussrichtung. Die Gesamtentropieproduktion ist dazu nichtnegativ; Energie bleibt erhalten.",
-    "With positive G_th, the passive conductance law P = G_th(T_A−T_B) sets the flow direction. Total entropy production is nonnegative and energy is conserved."
+    "Bei einem kleinen Energietransfer gewinnt der kältere Körper pro Joule mehr Entropie, als der wärmere verliert. Beim passiven Ausgleich steigt deshalb die Gesamtentropie, wie die Anzeige für ΔS zeigt. Energie bleibt erhalten. Im Lab berechnet P = G_th(T_A−T_B) den Nettofluss.",
+    "For a small energy transfer, the colder body gains more entropy per joule than the warmer body loses. Total entropy therefore rises during passive equilibration, as the ΔS readout shows. Energy is conserved. The lab uses P = G_th(T_A−T_B) to calculate net flow."
   ],
   "k.question.thermal.use": [
     "Wärmeisolierung verzögert den Ausgleich; reale Kühlschränke benötigen zusätzlich Arbeit. Das ist hier kein simulierter Kühlschrank.",

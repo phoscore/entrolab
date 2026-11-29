@@ -127,8 +127,8 @@ export const polishB={
   "Markers still switch sides at equilibrium. The distribution of counts stays the same on average."
  ],
  "polishB.term.entropy": [
-  "Bei zehn Münzen gibt es nur eine Anordnung mit zehn Köpfen, aber 252 mit fünf. Im Markerlab zählt diese Zahl möglicher Anordnungen zur Boltzmann-Entropie.",
-  "With ten coins, only one arrangement has ten heads, but 252 have five. In the marker lab, this number of possible arrangements contributes to Boltzmann entropy."
+  "Bei zehn Münzen gibt es nur eine Anordnung mit zehn Köpfen, aber 252 mit fünf. Im Markerlab ist der natürliche Logarithmus dieser Anzahl die Zählentropie: ln Ω. Mehr passende Anordnungen ergeben einen höheren Wert.",
+  "With ten coins, only one arrangement has ten heads, but 252 have five. In the marker lab, counting entropy is the natural logarithm of this number: ln Ω. More matching arrangements give a higher value."
  ],
  "polishB.term.fluctuation": [
   "Auch bei fairen Münzen sind sechs von zehn Köpfen alltäglich. Bei einer Fluktuation weicht ein einzelner Versuch zufällig vom typischen Ergebnis ab.",
@@ -203,8 +203,8 @@ export const polishB={
   "Probe y in m"
  ],
  "polishB.fieldNote": [
-  "Das Feld zeigt die Kraft pro Ladung auf eine positive Probeladung. Die Quelle ist eine ruhende Punktladung im Vakuum. Der Pfeil zeigt die Richtung, die Zahl die Stärke in N/C. Näher als 0,2 m an der Punktladung blendet die Demo das Ergebnis aus, weil das Punktladungsmodell dort singulär wird.",
-  "The field gives force per unit charge on a positive test charge. The source is a stationary point charge in vacuum. The arrow shows direction; the number gives strength in N/C. Within 0.2 m of the point charge, the demo hides the result because the point-charge model is singular there."
+  "Das Feld zeigt die Kraft pro Ladung auf eine positive Probeladung. Die Quelle ist eine ruhende Punktladung im Vakuum. Der Pfeil zeigt die Richtung, die Zahl die Stärke in N/C. Unter 0,2 m blendet die Demo das Ergebnis aus. Bei einer Quellladung ungleich null ist das mathematische Feld für jeden Abstand größer als null endlich und nur am Quellpunkt singulär.",
+  "The field gives force per unit charge on a positive test charge. The source is a stationary point charge in vacuum. The arrow shows direction; the number gives strength in N/C. The demo hides the result at distances below 0.2 m. For a nonzero source charge, the mathematical field is finite at every positive distance and singular only at the source point."
  ],
  "polishB.fieldNear": [
   "Messpunkt im ausgesparten Nahbereich (unter 0,2 m).",
@@ -223,15 +223,15 @@ export const polishB={
   "What is a singularity?"
  ],
  "polishB.sing": [
-  "In der Allgemeinen Relativitätstheorie erkennt man eine Singularität häufig daran, dass ein frei fallender Körper oder ein Lichtsignal nach endlicher Eigenzeit beziehungsweise endlichem Bahnparameter nicht mehr weitergeführt werden kann. Das nennt man geodätische Unvollständigkeit; es ist keine bestätigte Oberfläche mit unendlicher Dichte. Ein Ereignishorizont ist etwas anderes: Von innen erreicht kein zukünftiges Signal ferne Beobachter. Im idealen Schwarzschild-Modell liegt im Inneren eine Krümmungssingularität. Die klassische rotierende Kerr-Lösung hat eine Ringsingularität. Ob Quantengravitation diese Beschreibung bei extremer Krümmung ändert, ist offen.",
-  "In general relativity, a singularity is often identified when a freely falling body or a light signal cannot continue after a finite proper time or path parameter. This is called geodesic incompleteness; it is not a confirmed surface of infinite density. An event horizon is different: no future signal from inside it reaches distant observers. The ideal Schwarzschild model has an interior curvature singularity. The classical rotating Kerr solution has a ring singularity. Whether quantum gravity changes this description at extreme curvature remains unknown."
+  "In einer singulären Modellraumzeit können Bahnen des freien Falls oder Lichtbahnen enden, ohne sich in der Raumzeit fortsetzen zu lassen. Bei frei fallenden Körpern vergeht bis dahin nur eine endliche Zeit auf der mitfallenden Uhr, bei Licht endet ein Bahnparameter nach einem endlichen Intervall. Das heißt geodätische Unvollständigkeit. Der Rand eines Koordinatenausschnitts allein genügt dafür nicht. Eine Oberfläche unendlicher Dichte ist nicht beobachtet. Ein Ereignishorizont ist etwas anderes: Von innen erreicht kein zukünftiges Signal ferne Beobachter. Im idealen Schwarzschild-Modell liegt im Inneren eine Krümmungssingularität. Die klassische rotierende Kerr-Lösung hat eine Ringsingularität. Ob Quantengravitation diese Beschreibung bei extremer Krümmung ändert, ist offen.",
+  "In a singular model spacetime, a free-fall path or a light path can end without being extendible within that spacetime. Only a finite time passes on a clock falling with a massive body, or a finite interval elapses in an affine parameter along a light path. This is called geodesic incompleteness. The edge of a coordinate chart alone is insufficient. A surface of infinite density has not been observed. An event horizon is different: no future signal from inside it reaches distant observers. The ideal Schwarzschild model has an interior curvature singularity. The classical rotating Kerr solution has a ring singularity. Whether quantum gravity changes this description at extreme curvature remains unknown."
  ],
  "polishB.gasEnergy": [
   "Mittlere translatorische Energie je Teilchen in Kammer A: {a} J, in Kammer B: {b} J.",
   "Mean translational energy per particle in chamber A: {a} J, in chamber B: {b} J."
  ],
  "polishB.gas": [
-  "Wärmeres klassisches Argon hat im Mittel mehr Bewegungsenergie pro Teilchen; die typischen Geschwindigkeiten liegen höher. Trotzdem überlappen die Verteilungen: Einzelne Teilchen im kälteren Gas können schneller sein als manche im wärmeren. Die Punkte zeigen nur zwei Komponenten der dreidimensionalen Bewegung; das Diagramm zeigt den Geschwindigkeitsbetrag. Beide Kammern verwenden dieselbe Skala. Ein einzelnes Teilchen hat eine Geschwindigkeit und Energie, aber keine Gastemperatur.",
+  "Wärmeres klassisches Argon hat im Mittel mehr Energie in der Fortbewegung seiner Teilchen; die typischen Geschwindigkeiten liegen höher. Trotzdem überlappen die Verteilungen: Einzelne Teilchen im kälteren Gas können schneller sein als manche im wärmeren. Die Punkte zeigen nur zwei Komponenten der dreidimensionalen Bewegung; das Diagramm zeigt den Geschwindigkeitsbetrag. Beide Kammern verwenden dieselbe Skala. Ein einzelnes Teilchen hat eine Geschwindigkeit und Energie, aber keine Gastemperatur.",
   "Warmer classical argon has more mean translational energy per particle, so its typical speeds are higher. The distributions still overlap: some particles in the colder gas can be faster than some in the warmer gas. The dots show only two components of three-dimensional motion; the chart shows speed magnitude. Both chambers use the same scale. An individual particle has a speed and energy, but no gas temperature."
  ],
  "polishB.tempTitle": [
@@ -239,8 +239,8 @@ export const polishB={
   "What temperature measures"
  ],
  "polishB.temp": [
-  "Wenn zwei Systeme Wärme austauschen und jedes intern im Gleichgewicht ist, fließt netto Wärme vom wärmeren zum kälteren. In einem klassischen idealen Gas hängt die Temperatur mit der mittleren Bewegungsenergie der Teilchen zusammen. Bei quantenmechanischen oder relativistischen Systemen reicht dieses Bild nicht: Dort können diskrete Energieniveaus oder andere Energie-Impuls-Beziehungen wichtig sein.",
-  "When two systems exchange heat and each is internally in equilibrium, net heat flows from the warmer to the colder one. In a classical ideal gas, temperature is tied to the particles’ mean kinetic energy. This picture is not enough for quantum or relativistic systems, where discrete energy levels or different energy-momentum relations can matter."
+  "Wenn zwei Systeme Wärme austauschen und jedes intern im Gleichgewicht ist, fließt netto Wärme vom wärmeren zum kälteren. In einem klassischen idealen Gas ohne relativistische Geschwindigkeiten entspricht höhere Temperatur mehr mittlerer Energie in der Fortbewegung der Teilchen. Bei quantenmechanischen oder relativistischen Systemen reicht dieses Bild nicht: Dort können diskrete Energieniveaus oder andere Energie-Impuls-Beziehungen wichtig sein.",
+  "When two systems exchange heat and each is internally in equilibrium, net heat flows from the warmer to the colder one. In a classical nonrelativistic ideal gas, higher temperature means higher mean translational kinetic energy. This picture is not enough for quantum or relativistic systems, where discrete energy levels or different energy-momentum relations can matter."
  ],
  "polishB.sun": ["Sonne", "Sun"],
  "polishB.fieldResult": [

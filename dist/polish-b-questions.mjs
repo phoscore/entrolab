@@ -20,25 +20,25 @@ export const questions=[
    "Verdopple im Rechner die Masse des nicht rotierenden Lochs. Was macht der Schwarzschildradius?",
    "Er verdoppelt sich.",
    "Er bleibt gleich.",
-   "rₛ = 2GM/c²: Der Schwarzschildradius wächst proportional zur Masse. Doppelte Masse bedeutet doppelt so großen Radius."
+   "Der Radius verdoppelt sich. Im Schwarzschild-Modell ist der Horizont-Radius proportional zur Masse."
   ],
   [
    "Double the mass of the nonrotating hole. What happens to its Schwarzschild radius?",
    "It doubles.",
    "It stays the same.",
-   "rₛ = 2GM/c²: The Schwarzschild radius grows in proportion to mass. Twice the mass means twice the radius."
+   "The radius doubles. In the Schwarzschild model, the horizon radius is proportional to mass."
   ]
  ],
  [
   "extreme",
   [
-   "Zwei Modellsterne haben dieselbe Masse. Welcher hat die höhere mittlere Dichte?",
+   "Stell dir zwei Modellsterne mit derselben Masse vor. Welcher hat die höhere mittlere Dichte?",
    "Der kleinere.",
    "Beide haben dieselbe Dichte.",
    "Bei gleicher Masse verteilt sich die Masse des kleineren Sterns auf weniger Volumen. Deshalb ist seine mittlere Dichte höher."
   ],
   [
-   "Two model stars have the same mass. Which has higher mean density?",
+   "Imagine two model stars with the same mass. Which has higher mean density?",
    "The smaller one.",
    "Both have the same density.",
    "With the same mass, the smaller star occupies less volume. Its mean density is therefore higher."
@@ -50,13 +50,13 @@ export const questions=[
    "Die Gas-Kammern haben dieselbe Teilchenmasse. Ist jedes Teilchen in der wärmeren Kammer schneller?",
    "Nein, die Verteilungen überlappen.",
    "Ja, alle sind schneller.",
-   "Nein. Höhere Temperatur verschiebt die Geschwindigkeitsverteilung nach oben, aber die Verteilungen überlappen: Manche Teilchen im kälteren Gas sind schneller."
+   "Nein. Höhere Temperatur verbreitert die Verteilung und verschiebt sie zu höheren Geschwindigkeiten, aber die Verteilungen überlappen: Manche Teilchen im kälteren Gas sind schneller."
   ],
   [
    "Both chambers use the same particle mass. Is every particle in the warmer chamber faster?",
    "No, the distributions overlap.",
    "Yes, each is faster.",
-   "No. Higher temperature shifts the speed distribution upward, but the distributions overlap: some particles in the colder gas are faster."
+   "No. Higher temperature broadens the distribution and shifts it towards higher speeds, but the distributions overlap: some particles in the colder gas are faster."
   ]
  ],
  [
@@ -80,29 +80,30 @@ export const questions=[
    "Zwei verbundene Körper haben dieselbe Temperatur. Was zeigt das Wärmemodell?",
    "Keinen Netto-Wärmefluss.",
    "Einen Fluss zum größeren Körper.",
-   "Nein. Bei gleicher Temperatur ist ΔT = 0; das Modell berechnet deshalb keinen Netto-Wärmefluss."
+   "Das Modell zeigt keinen Netto-Wärmefluss, weil der Temperaturunterschied null ist."
   ],
   [
    "Two connected bodies are at the same temperature. What does the heat model show?",
    "No net heat flow.",
    "Heat flows to the larger body.",
-   "No. Equal temperatures mean ΔT = 0, so the model calculates no net heat flow."
+   "The model shows no net heat flow because the temperature difference is zero."
   ]
  ],
  [
   "matter",
   [
-   "Die Quellladung wechselt von Plus zu Minus. Wie ändert sich die Feldrichtung am gleichen Ort?",
+   "Die Quellladung wechselt von Plus zu Minus. Der Messpunkt bleibt außerhalb des ausgesparten Nahbereichs. Wie ändert sich die Feldrichtung am gleichen Ort?",
    "Sie kehrt sich um.",
    "Sie bleibt gleich.",
    "Das Feld kehrt sich um: Seine Richtung zeigt die Kraft auf eine positive Probeladung, und das Vorzeichen der Quellladung hat gewechselt."
   ],
   [
-   "The source charge switches from positive to negative. What happens to the field direction at the same point?",
+   "The source charge switches from positive to negative. The test point stays outside the excluded region. What happens to the field direction at the same point?",
    "It reverses.",
    "It stays the same.",
    "The field reverses: its direction shows the force on a positive test charge, and the source charge has changed sign."
-  ]
+  ],
+  "field"
  ],
  [
   "matter",
@@ -125,13 +126,13 @@ export const questions=[
    "Zwei Sterne liegen auf der Himmelskarte nah beisammen. Sind sie auch räumlich nah?",
    "Nicht unbedingt.",
    "Immer.",
-   "Nein. Die Himmelskarte zeigt Winkelrichtungen, keine räumlichen Abstände. Dafür braucht man zusätzliche Entfernungsdaten."
+   "Nicht unbedingt. Die Himmelskarte zeigt Winkelrichtungen, keine räumlichen Abstände. Dafür braucht man zusätzliche Entfernungsdaten."
   ],
   [
    "Two stars appear close together on the sky map. Are they necessarily close in space?",
    "Not necessarily.",
    "Always.",
-   "No. The sky map shows angular directions, not spatial distances. Those require additional distance data."
+   "Not necessarily. The sky map shows angular directions, not spatial distances. Those require additional distance data."
   ]
  ],
  [
@@ -153,15 +154,15 @@ export const questions=[
   "science",
   [
    "Eine Illustration zeigt heftiges Leuchten. Ist die Helligkeit ein Messwert?",
-   "Nur wenn sie ausdrücklich als solcher belegt ist.",
+   "Nur wenn eine Beobachtungsquelle sie als Messwert belegt.",
    "Ja, immer.",
-   "Nur wenn Quelle oder Modell die Helligkeit ausdrücklich als Messgröße ausweisen. Das Leuchten einer Illustration allein ist kein Messwert."
+   "Ein Messwert braucht eine Beobachtung, die diese Helligkeit belegt. Eine Simulation kann Helligkeit berechnen, eine Illustration kann sie frei gestalten."
   ],
   [
    "An illustration shows a bright glow. Is its brightness a measurement?",
-   "Only if explicitly supported as one.",
+   "Only if an observational source documents it as a measurement.",
    "Yes, always.",
-   "Only if a source or model explicitly identifies brightness as a measured quantity. An illustration’s glow alone is not a measurement."
+   "A measurement needs observational evidence for that brightness. A simulation can calculate brightness, and an illustration can choose it for effect."
   ]
  ],
  [
