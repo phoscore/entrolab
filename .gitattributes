@@ -1,0 +1,9 @@
+# The offline ephemeris builders compare or hash these text files byte for byte.
+/cosmic-explorer/data/raw/*/manifest.json text eol=lf
+/dist/explorer/data/our-home-2026.1/*.json text eol=lf
+/dist/explorer/data/v0.9.5-horizons-*/manifest.json text eol=lf
+/dist/explorer/data/v0.9.5-voyager-1977-2026.1/manifest.json text eol=lf
+/dist/explorer/encounter-release.mjs text eol=lf
+/dist/explorer/outer-moons-pin.mjs text eol=lf
+/dist/explorer/small-bodies-release.mjs text eol=lf
+/dist/explorer/voyager-pin.mjs text eol=lf

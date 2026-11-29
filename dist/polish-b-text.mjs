@@ -59,20 +59,20 @@ export const polishB={
   "Two model points can pass extremely close together in the lab. The calculation softens gravity at short distances so idealized point contact cannot produce an unbounded force."
  ],
  "polishB.term.c": [
-  "Schaltest du eine Lampe an, braucht das Licht eine sehr kurze Zeit bis zur anderen Zimmerseite. Im Vakuum gibt seine Geschwindigkeit an, wie schnell sich ein Einfluss maximal ausbreiten kann.",
-  "When you turn on a lamp, its light takes a tiny amount of time to cross the room. In vacuum that speed sets the upper limit for signals."
+  "Licht braucht eine kurze Zeit, um ein Zimmer zu durchqueren. Im Vakuum kann sich kein Signal schneller als Licht ausbreiten.",
+  "Light takes time to cross a room. In vacuum, no signal can travel faster than light."
  ],
  "polishB.term.horizon": [
-  "Innerhalb eines Ereignishorizonts führt selbst ein nach außen gerichtetes Lichtsignal nicht zu fernen Beobachtern. Die Grenze ist durch erreichbare Ziele definiert und hat keine feste Oberfläche.",
-  "Inside an event horizon, even an outward-pointing light signal cannot reach distant observers. The boundary is defined by which destinations can be reached and has no solid surface."
+  "Ein Ereignishorizont ist keine feste Oberfläche. Von innen kann kein zukünftiges Lichtsignal ferne Beobachter erreichen.",
+  "An event horizon is not a solid surface. From inside it, no future light signal can reach distant observers."
  ],
  "polishB.term.schwarzschild": [
   "Vergleiche im Lab zwei nicht rotierende Schwarze Löcher. Bei doppelt so viel Masse liegt der Horizont bei doppelt so großem Schwarzschildradius.",
   "Compare two nonrotating black holes in the lab. With twice the mass, the horizon has twice the Schwarzschild radius."
  ],
  "polishB.term.isco": [
-  "Stell dir einen Körper auf einer Kreisbahn um ein Schwarzes Loch vor. Zu nah am Loch genügt eine kleine Störung, damit die Kreisbahn instabil wird.",
-  "Picture an object on a circular orbit around a black hole. Close enough to the hole, a small disturbance makes the orbit unstable."
+  "Für ein nicht rotierendes Schwarzschild-Loch liegt die innerste stabile Kreisbahn bei 3 rₛ. Innerhalb davon ist keine stabile Kreisbahn für massive Testkörper möglich.",
+  "For a non-rotating Schwarzschild black hole, the innermost stable circular orbit is at 3 rₛ. Massive test bodies cannot maintain stable circular orbits inside it."
  ],
  "polishB.term.hawking": [
   "Schwarze Löcher haben nach der Quantentheorie eine Strahlungstemperatur. Im Lab erhält das kleinere Loch die höhere theoretische Temperatur, auch ohne eine leuchtende Scheibe.",
@@ -123,12 +123,12 @@ export const polishB={
   "Four coins can give exactly two heads in six ways. Six is the multiplicity of that outcome."
  ],
  "polishB.term.equilibrium": [
-  "Im Markerlab wechseln weiter einzelne Marker die Seite. Im Gleichgewicht bleibt die Verteilung der Anzahlen im Mittel gleich.",
-  "Individual markers still switch sides in the lab. At equilibrium the distribution of counts stays the same on average."
+  "Auch im Gleichgewicht wechseln Marker weiter die Seite. Im Mittel bleibt die Verteilung der Anzahlen gleich.",
+  "Markers still switch sides at equilibrium. The distribution of counts stays the same on average."
  ],
  "polishB.term.entropy": [
-  "Bei zehn Münzen gibt es genau eine Anordnung mit zehn Köpfen und viele mit fünf. Diese Anzahl geht im Markerlab in die statistische Entropie ein.",
-  "With ten coins there is only one arrangement with ten heads and many with five. That number enters the statistical entropy in the marker lab."
+  "Bei zehn Münzen gibt es nur eine Anordnung mit zehn Köpfen, aber 252 mit fünf. Im Markerlab ist der natürliche Logarithmus dieser Anzahl die Zählentropie: ln Ω. Mehr passende Anordnungen ergeben einen höheren Wert.",
+  "With ten coins, only one arrangement has ten heads, but 252 have five. In the marker lab, counting entropy is the natural logarithm of this number: ln Ω. More matching arrangements give a higher value."
  ],
  "polishB.term.fluctuation": [
   "Auch bei fairen Münzen sind sechs von zehn Köpfen alltäglich. Bei einer Fluktuation weicht ein einzelner Versuch zufällig vom typischen Ergebnis ab.",
@@ -151,28 +151,28 @@ export const polishB={
   "Drawn bodies in the lab can attract one another in a plane. This lets you explore gravity, while the evolution of the expanding universe needs a different model."
  ],
  "polishB.model.gravity": [
-  "Gib einem Planeten einen anderen seitlichen Startschubs und beobachte seine Bahn. Das Modell berechnet Newtonsche Anziehung in einer Ebene und eignet sich vor allem für langsame Bewegung in schwachen Gravitationsfeldern.",
-  "Give a planet a different sideways launch speed and watch its orbit. The model computes Newtonian attraction in a plane and is best suited to slow motion in weak gravitational fields."
+  "Die Startgeschwindigkeit entscheidet mit, ob ein Körper um einen anderen kreist, entkommt oder hineinfällt. Das Modell berechnet Newtonsche Gravitation in einer Ebene; seine Startbahnen sind idealisiert.",
+  "Initial velocity helps determine whether a body orbits another, escapes or falls into it. The model calculates Newtonian gravity in a plane; its starting orbits are idealised."
  ],
  "polishB.model.blackhole": [
-  "Stelle die Masse eines idealisierten Schwarzen Lochs ein und vergleiche seinen Radius mit dem eines anderen. Die Rechnung nimmt ein nicht rotierendes, ungeladenes Loch an, und das Bild ist eine Illustration.",
-  "Set the mass of an idealized black hole and compare its radius with another. The calculation assumes a nonrotating, uncharged hole, and the image is an illustration."
+  "Im Schwarzschild-Modell wächst der Horizont-Radius proportional zur Masse. Die Rechnung nimmt ein ungeladenes, nicht rotierendes Loch an; das Bild ist eine Illustration.",
+  "In the Schwarzschild model, the horizon radius grows in proportion to mass. The calculation assumes an uncharged, non-rotating hole; the image is an illustration."
  ],
  "polishB.model.objects": [
-  "Vergleiche, wie viel Masse in einem Weißen Zwerg und einem Neutronenstern Platz findet. Das Lab nutzt ausgewählte Modellwerte, während sich reale Vertreter derselben Klasse unterscheiden.",
-  "Compare how much mass fits into a white dwarf and a neutron star. The lab uses selected model values, and real members of each class differ."
+  "Weiße Zwerge und Neutronensterne können sehr dicht sein, ohne automatisch Schwarze Löcher zu sein: Druck in ihrer Materie stützt sie gegen die Gravitation. Das Lab vergleicht ausgewählte Werte, berechnet aber keine Sternstruktur.",
+  "White dwarfs and neutron stars can be very dense without automatically being black holes: pressure in their matter supports them against gravity. The lab compares selected values but does not calculate stellar structure."
  ],
  "polishB.model.temperature": [
-  "Gib dieselbe Temperatur in Kelvin und Celsius an oder vergleiche zwei Messpunkte. Ein Zahlenwert allein bestimmt weder den Zustand eines Materials noch die Energie seines gesamten Inhalts.",
-  "Enter the same temperature in kelvin and Celsius or compare two readings. A temperature value alone determines neither a material’s state nor the total energy it contains."
+  "Kelvin und Celsius sind zwei Skalen für dieselbe Temperatur. Der Temperaturwert allein sagt weder, in welchem Zustand ein Stoff ist, noch wie viel innere Energie er enthält.",
+  "Kelvin and Celsius are two scales for the same temperature. Temperature alone tells you neither a substance’s state nor how much internal energy it contains."
  ],
  "polishB.model.markers": [
-  "Verteile nummerierte Marker auf zwei Kammern und lass jeden mit derselben Chance die Seite wechseln. Das Modell zeigt, warum manche Anzahlen häufiger auftreten, und lässt Stöße und Gasdruck außen vor.",
-  "Put numbered markers in two chambers and give each the same chance of switching sides. The model shows why some counts appear more often, while leaving out collisions and gas pressure."
+  "Dieselbe Anzahl links kann durch viele verschiedene Marker-Zuordnungen entstehen. Das Modell zählt diese Muster; es berechnet keine Stöße, keinen Gasdruck und keine realen Gasbahnen.",
+  "The same number on the left can come from many different marker assignments. The model counts these patterns; it calculates no collisions, gas pressure or real gas trajectories."
  ],
  "polishB.model.thermal": [
-  "Verbinde zwei Körper mit unterschiedlichen Starttemperaturen. Das Modell zeigt ihre Annäherung an eine gemeinsame Temperatur unter festen Wärmekapazitäten und ohne Verluste nach außen.",
-  "Connect two bodies starting at different temperatures. The model shows them approaching a common temperature with fixed heat capacities and no losses to the surroundings."
+  "Bei einem Temperaturunterschied fließt im Modell Wärme vom wärmeren zum kälteren Körper. Das isolierte Paar nähert sich mit festen Wärmekapazitäten einer gemeinsamen Temperatur.",
+  "When temperatures differ, the model transfers heat from the warmer body to the colder one. The isolated pair approaches a common temperature with fixed heat capacities."
  ],
  "polishB.questions": [
   "Was glaubst du, was passiert?",
@@ -203,8 +203,8 @@ export const polishB={
   "Probe y in m"
  ],
  "polishB.fieldNote": [
-  "Das elektrische Feld gibt an, in welche Richtung eine kleine positive Probeladung gedrückt würde. Die Quelle ist eine ruhende Punktladung im Vakuum. Der Pfeil zeigt die Richtung am Messpunkt; die Zahl zeigt die Stärke in N/C. Der Nahbereich unter 0,2 m ist für diese Demo ausgespart.",
-  "An electric field shows which way a tiny positive test charge would be pushed. The source is a stationary point charge in vacuum. The arrow shows the direction at the probe, and the number gives the strength in N/C. This demo excludes distances below 0.2 m."
+  "Das Feld zeigt die Kraft pro Ladung auf eine positive Probeladung. Die Quelle ist eine ruhende Punktladung im Vakuum. Der Pfeil zeigt die Richtung, die Zahl die Stärke in N/C. Unter 0,2 m blendet die Demo das Ergebnis aus. Bei einer Quellladung ungleich null ist das mathematische Feld für jeden Abstand größer als null endlich und nur am Quellpunkt singulär.",
+  "The field gives force per unit charge on a positive test charge. The source is a stationary point charge in vacuum. The arrow shows direction; the number gives strength in N/C. The demo hides the result at distances below 0.2 m. For a nonzero source charge, the mathematical field is finite at every positive distance and singular only at the source point."
  ],
  "polishB.fieldNear": [
   "Messpunkt im ausgesparten Nahbereich (unter 0,2 m).",
@@ -215,32 +215,32 @@ export const polishB={
   "Fields, particles and bound systems"
  ],
  "polishB.matter": [
-  "Ein Feld ordnet jedem Ort einen Wert zu. Eine elektrische Ladung erzeugt ein Feld, das auf andere Ladungen wirkt. In der Quantenfeldtheorie sind Teilchen Anregungen von Feldern. Ein Photon trägt Energie und Impuls, obwohl seine Ruhemasse null ist. Zwei gegenläufige Photonen können zusammen eine invariante Masse haben. Ein gebundenes Deuteron hat weniger Ruhemasse als ein freies Proton und Neutron zusammen, weil beim Binden Energie abgegeben wird. Die Protonenmasse ergibt sich aus der gesamten QCD-Dynamik einschließlich Quark- und Gluonfeldern. Ihre Zerlegung in Beiträge hängt unter anderem vom gewählten Schema ab.",
-  "A field assigns a value to each point in space. An electric charge creates a field that acts on other charges. In quantum field theory, particles are excitations of fields. A photon carries energy and momentum despite having zero rest mass. Two opposing photons can have nonzero invariant mass as a system. The bound deuteron has less rest mass than a free proton and neutron together because binding releases energy. Proton mass reflects the full dynamics of quark and gluon fields in QCD. Its breakdown into contributions depends in part on the chosen scheme."
+  "Ein Feld ordnet jedem Ort eine physikalische Größe zu. Ein elektrisches Feld legt fest, welche Kraft auf eine Ladung wirkt. In der Quantenfeldtheorie entsprechen Teilchen Anregungen von Feldern. Ein Photon hat keine Ruhemasse, aber Energie und Impuls; zwei gegenläufige Photonen können zusammen trotzdem eine invariante Masse haben. Beim Binden wird Energie frei: Darum hat ein Deuteron weniger Ruhemasse als ein freies Proton und Neutron zusammen. Die Protonenruhemasse entsteht aus der QCD-Dynamik von Quarks und Gluonen. Wie man ihre Beiträge aufteilt, hängt auch vom gewählten Schema ab.",
+  "A field assigns a physical quantity to each point. An electric field determines the force on a charge. In quantum field theory, particles are excitations of fields. A photon has no rest mass but carries energy and momentum; two opposing photons can still have nonzero invariant mass as a system. Binding releases energy, so a deuteron has less rest mass than a free proton and neutron together. Proton rest mass emerges from the QCD dynamics of quarks and gluons. How its contributions are divided also depends on the chosen scheme."
  ],
  "polishB.singTitle": [
   "Was bedeutet eine Singularität?",
   "What is a singularity?"
  ],
  "polishB.sing": [
-  "In der Allgemeinen Relativitätstheorie ist eine Raumzeit singulär, wenn bestimmte frei fallende Bahnen oder Lichtwege nach endlicher Eigenzeit beziehungsweise endlichem Bahnparameter enden, ohne sich in der Raumzeit fortsetzen zu lassen. Das heißt geodätische Unvollständigkeit. Der Ereignishorizont dagegen ist eine Grenze dafür, welche Signale ferne Beobachter erreichen können. Das ideale Schwarzschild-Loch hat im Inneren eine Krümmungssingularität. Die exakte rotierende Kerr-Lösung besitzt eine kompliziertere innere Struktur mit einer Ringsingularität. Keine davon ist als Objekt unendlicher Dichte experimentell bestätigt. Bei extremen Krümmungen könnte Quantengravitation die klassische Beschreibung ändern. Wie genau, ist offen.",
-  "A spacetime is singular in general relativity if some free-fall or light paths end after a finite proper time or affine parameter and cannot be continued within that spacetime. This is called geodesic incompleteness. An event horizon, by contrast, marks which signals can reach distant observers. The ideal Schwarzschild hole has an interior curvature singularity. The exact rotating Kerr solution has a more complicated interior containing a ring singularity. Neither has been experimentally confirmed as an object of infinite density. A theory of quantum gravity could change the classical description at extreme curvature. How it would do so remains open."
+  "In einer singulären Modellraumzeit können Bahnen des freien Falls oder Lichtbahnen enden, ohne sich in der Raumzeit fortsetzen zu lassen. Bei frei fallenden Körpern vergeht bis dahin nur eine endliche Zeit auf der mitfallenden Uhr, bei Licht endet ein Bahnparameter nach einem endlichen Intervall. Das heißt geodätische Unvollständigkeit. Der Rand eines Koordinatenausschnitts allein genügt dafür nicht. Eine Oberfläche unendlicher Dichte ist nicht beobachtet. Ein Ereignishorizont ist etwas anderes: Von innen erreicht kein zukünftiges Signal ferne Beobachter. Im idealen Schwarzschild-Modell liegt im Inneren eine Krümmungssingularität. Die klassische rotierende Kerr-Lösung hat eine Ringsingularität. Ob Quantengravitation diese Beschreibung bei extremer Krümmung ändert, ist offen.",
+  "In a singular model spacetime, a free-fall path or a light path can end without being extendible within that spacetime. Only a finite time passes on a clock falling with a massive body, or a finite interval elapses in an affine parameter along a light path. This is called geodesic incompleteness. The edge of a coordinate chart alone is insufficient. A surface of infinite density has not been observed. An event horizon is different: no future signal from inside it reaches distant observers. The ideal Schwarzschild model has an interior curvature singularity. The classical rotating Kerr solution has a ring singularity. Whether quantum gravity changes this description at extreme curvature remains unknown."
  ],
  "polishB.gasEnergy": [
   "Mittlere translatorische Energie je Teilchen in Kammer A: {a} J, in Kammer B: {b} J.",
   "Mean translational energy per particle in chamber A: {a} J, in chamber B: {b} J."
  ],
  "polishB.gas": [
-  "Beide Kammern verwenden gleich schwere Argon-Modellteilchen und dieselbe Darstellungsskala. Die Punkte zeigen nur zwei Komponenten einer dreidimensionalen Bewegung. Das Diagramm zeigt den Betrag der Geschwindigkeit. Seine Verteilungen überlappen: Einzelne Teilchen im kälteren Gas können schneller sein. Im klassischen einatomigen Gas ist die mittlere translatorische Energie proportional zur absoluten Temperatur. Ein einzelner Punkt hat eine Geschwindigkeit und Energie, aber keine Gastemperatur.",
-  "Both chambers use equal-mass argon model particles and the same visual scale. The dots show only two components of three-dimensional motion. The chart shows speed magnitude. The distributions overlap: some particles in the colder gas can be faster. In a classical monatomic gas, mean translational energy is proportional to absolute temperature. A single dot has a velocity and energy, but no gas temperature."
+  "Wärmeres klassisches Argon hat im Mittel mehr Energie in der Fortbewegung seiner Teilchen; die typischen Geschwindigkeiten liegen höher. Trotzdem überlappen die Verteilungen: Einzelne Teilchen im kälteren Gas können schneller sein als manche im wärmeren. Die Punkte zeigen nur zwei Komponenten der dreidimensionalen Bewegung; das Diagramm zeigt den Geschwindigkeitsbetrag. Beide Kammern verwenden dieselbe Skala. Ein einzelnes Teilchen hat eine Geschwindigkeit und Energie, aber keine Gastemperatur.",
+  "Warmer classical argon has more mean translational energy per particle, so its typical speeds are higher. The distributions still overlap: some particles in the colder gas can be faster than some in the warmer gas. The dots show only two components of three-dimensional motion; the chart shows speed magnitude. Both chambers use the same scale. An individual particle has a speed and energy, but no gas temperature."
  ],
  "polishB.tempTitle": [
   "Was Temperatur misst",
   "What temperature measures"
  ],
  "polishB.temp": [
-  "Temperatur bestimmt mit, in welche Richtung Wärme zwischen Systemen im Gleichgewicht mit sich selbst fließt. Im klassischen idealen Gas hängt sie mit der mittleren translatorischen Energie zusammen. Bei quantenmechanisch dominierten Systemen können diskrete Energieniveaus entscheidend sein, und für relativistische Teilchen gelten andere Energie-Impuls-Beziehungen. Das klassische Gasbild gilt deshalb nur innerhalb seiner Modellgrenzen.",
-  "Temperature helps determine which way heat flows between systems that are each internally in equilibrium. In a classical ideal gas it is tied to mean translational energy. Discrete energy levels can dominate in quantum systems, and relativistic particles obey different energy–momentum relations. The classical gas picture therefore applies within its model limits."
+  "Wenn zwei Systeme Wärme austauschen und jedes intern im Gleichgewicht ist, fließt netto Wärme vom wärmeren zum kälteren. In einem klassischen idealen Gas ohne relativistische Geschwindigkeiten entspricht höhere Temperatur mehr mittlerer Energie in der Fortbewegung der Teilchen. Bei quantenmechanischen oder relativistischen Systemen reicht dieses Bild nicht: Dort können diskrete Energieniveaus oder andere Energie-Impuls-Beziehungen wichtig sein.",
+  "When two systems exchange heat and each is internally in equilibrium, net heat flows from the warmer to the colder one. In a classical nonrelativistic ideal gas, higher temperature means higher mean translational kinetic energy. This picture is not enough for quantum or relativistic systems, where discrete energy levels or different energy-momentum relations can matter."
  ],
  "polishB.sun": ["Sonne", "Sun"],
  "polishB.fieldResult": [

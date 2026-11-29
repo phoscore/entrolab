@@ -18,17 +18,19 @@ const copyIndex=()=>language()==='de'?1:2;
 const headerQuestions=new Set(['entropy','matter','explorer','science']);
 const questionLocations={
  gravity:'.workspace',blackhole:'.bh-image-frame',extreme:'.extreme-stage',
- temperature:'#gasExperiment',entropy:'#why-thermal',matter:'#matterExperiments',
+ temperature:'#gasExperiment',entropy:'#why-thermal',
  explorer:'#exContent',science:'.science-grid',
 };
+let fieldQuestion;
 for(const [i,row] of questions.entries()){
- const [lab]=row;
+ const [lab,,,topic]=row;
  const view=$(lab),group=node('details'),summary=node('summary');
- const inHeader=headerQuestions.delete(lab);
+ const inHeader=topic!=='field'&&headerQuestions.delete(lab);
  group.className='polish-b-panel '+(inHeader?'lab-header-question':'lab-followup-question');
  group.dataset.labQuestion='';
  group.append(summary);
- if(inHeader)view.querySelector('.lab-tagline').after(group);
+ if(topic==='field')fieldQuestion=group;
+ else if(inHeader)view.querySelector('.lab-tagline').after(group);
  else view.querySelector(questionLocations[lab]).before(group);
  const field=node('fieldset'),legend=node('legend'),feedback=node('p');
  legend.className='lab-question-legend';
@@ -53,6 +55,7 @@ section('blackhole','polishB.singTitle','polishB.sing').append(link('Einstein On
 const matter=section('matter','polishB.matterTitle','polishB.matter');
 matter.append(link('Yang et al. (2018) · Proton mass','https://doi.org/10.1103/PhysRevLett.121.212001'),document.createTextNode(' · '),link('CERN · The Standard Model','https://home.cern/science/physics/standard-model'));
 const field=section('matter','polishB.field','polishB.fieldNote');
+field.before(fieldQuestion);
 const controls=node('div');controls.className='field-inputs';
 for(const [id,key,min,max,value] of [['fieldCharge','charge',-5,5,2],['fieldX','probeX',-2,2,1],['fieldY','probeY',-2,2,.5]]){
  const label=node('label'),input=node('input'),readout=node('output');input.id=id;input.type='range';input.step=.1;

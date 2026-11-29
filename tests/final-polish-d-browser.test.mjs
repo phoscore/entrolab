@@ -83,7 +83,10 @@ test('all lab headers share typography, geometry and accessible theme colours in
       assert(styles.positions.every((box,index,boxes)=>box.right<=styles.clip&&(!index||box.top>=boxes[index-1].bottom)),where);
       assert(styles.scrollWidth<=width+1,where);
       assert(styles.helpHeight>=44&&styles.questionHeight>=44,where);
-      assert.equal(styles.helpLabel,lang==='de'?'Was bedeutet das?':'What does this mean?',where);
+      const helpName=id==='matter'
+       ? (lang==='de'?'Was ist ein elektrisches Feld?':'What is an electric field?')
+       : (lang==='de'?'Was bedeutet das?':'What does this mean?');
+      assert.equal(styles.helpLabel,helpName,where);
       assert.equal(styles.tab,styles.accent,where);
       if(styles.menu!==null)assert.equal(styles.menu,styles.accent,where);
       assert(Math.min(...styles.textContrast)>=4.5,`${where} text contrast: ${styles.textContrast}`);

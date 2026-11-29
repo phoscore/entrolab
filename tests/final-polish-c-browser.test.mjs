@@ -29,7 +29,7 @@ test('all eight headings share their order, bilingual explanations and local inp
     assert.equal(await lab.locator('.input-convention').count(),['explorer','science'].includes(id)?0:1);
     assert.equal(await lab.locator('details.learning-question, details[data-lab-question]').count(),id==='entropy'?4:2);
     await p.locator('[data-language=en]').click();
-    assert.match(await help.textContent(),/What does this mean/);
+    assert.match(await help.textContent(),id==='matter'?/What is an electric field\?/:/What does this mean/);
     assert.equal(await p.locator('.brand small').textContent(),'v0.9.5');
     if(width===1440&&['explorer','matter'].includes(id)){
      await help.locator(':scope > summary').press('Enter');
@@ -347,4 +347,39 @@ test('stellar Free camera applies the parsec boundary before the first movement 
   assert.equal(overview.selected,selection.selected);
  }finally{await context.close()}
  assert.deepEqual(h.errors,[]);
+});
+
+test('localized lab shortcuts reach the gas and field inputs with the keyboard',{timeout:60000},async()=>{
+ for(const width of [1440,390,320]){
+  for(const lang of ['de','en']){
+   const {p,context}=await h.lab({viewport:{width,height:900},hasTouch:width<760});
+   try{
+    await p.locator('[data-language='+lang+']').press('Enter');
+    await chooseLab(p,'gravity','Enter');
+    assert.equal(await p.getByRole('button',{name:lang==='de'?'Szenario zurücksetzen':'Reset scenario',exact:true}).count(),1);
+    await chooseLab(p,'temperature','Enter');
+    const gas=p.locator('#gasA');
+    const gasLink=p.locator('a[href="#gasA"]');
+    assert.equal(await gasLink.textContent(),lang==='de'?'Zu den Gas-Eingaben':'Go to the gas inputs');
+    await gasLink.press('Enter');
+    assert(await gas.evaluate(e=>e===document.activeElement));
+    await chooseLab(p,'matter','Enter');
+    const field=p.locator('#fieldCharge');
+    const fieldLink=p.locator('a[href="#fieldCharge"]');
+    assert.equal(await fieldLink.textContent(),lang==='de'?'Zum elektrischen Feld':'Go to the electric field');
+    assert.equal(await field.isVisible(),false);
+    await fieldLink.press('Enter');
+    assert(await field.evaluate(e=>e===document.activeElement&&e.closest('details').open));
+    const result=p.locator('#matter details').filter({has:field}).locator('[aria-live]');
+    await p.locator('#fieldX').fill('0.1');
+    await p.locator('#fieldY').fill('0');
+    assert.match(await result.innerText(),lang==='de'?/unter 0,2 m/:/below 0.2 m/);
+    await p.locator('#fieldX').fill('0.2');
+    assert.match(await result.innerText(),/N\/C/);
+    await p.locator('#photonParallel').press('Enter');
+    assert.match(await p.locator('#photonMass').innerText(),/^0\s+MeV/);
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+   }finally{await context.close()}
+  }
+ }
 });

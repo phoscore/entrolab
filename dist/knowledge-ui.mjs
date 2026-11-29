@@ -59,7 +59,7 @@ export function initKnowledge(doc=globalThis.document){
  for(const model of models){
   const article=node('article',null,'panel knowledge-model');article.id=model.target;article.tabIndex=-1;
   article.append(node('h2',model.title),node('p',model.overview));
-  const limits=node('p',model.limits,'knowledge-limit');article.append(limits,simple('model',model.id));
+  const limits=node('p',model.limits,'knowledge-limit');article.append(simple('model',model.id),limits);
   const advanced=detail('k.ui.advanced');
   if(model.id==='temperature')advanced.append(node('p','polishB.temp'));
   for(const [heading,key]of [['method',model.method],['units',model.units],['illustration',model.illustration],['misconception',model.misconception]])advanced.append(node('h3','k.ui.'+heading),node('p',key));
