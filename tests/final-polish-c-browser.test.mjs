@@ -191,9 +191,9 @@ test('Stellar Neighborhood moves in parsecs, retains science state and cleans up
    await canvas.scrollIntoViewIfNeeded();
    const orbit=await sample();
    const toggle=p.locator('#snFree');
-   assert.equal(await p.getByRole('button',{name:'Freie Kamera',pressed:false,exact:true}).count(),1);
+   assert.equal(await p.getByRole('button',{name:'Freiflug',pressed:false,exact:true}).count(),1);
    await toggle.click();
-   assert.equal(await p.getByRole('button',{name:'Freie Kamera',pressed:true,exact:true}).count(),1);
+   assert.equal(await p.getByRole('button',{name:'Freiflug',pressed:true,exact:true}).count(),1);
    assert.match(await p.locator('#snFreeSpeedText').textContent(),/Lj.*Sekunde/);
    const enter=await sn(p);
    assert(enter.free.position.every(Number.isFinite));
@@ -263,7 +263,7 @@ test('Stellar Neighborhood moves in parsecs, retains science state and cleans up
    await p.keyboard.up('w');
    await p.locator('#snSun').click();
    await toggle.click();
-   assert.equal(await p.getByRole('button',{name:'Freie Kamera',pressed:false,exact:true}).count(),1);
+   assert.equal(await p.getByRole('button',{name:'Freiflug',pressed:false,exact:true}).count(),1);
    await p.locator('#snHome').click();
    await canvas.scrollIntoViewIfNeeded();
    await p.waitForFunction(()=>entrolabExplorer.inspect().neighborhood.sunVisible);
@@ -323,7 +323,8 @@ test('stellar Free camera applies the parsec boundary before the first movement 
   assert(Math.abs(delta[1]+10*Math.cos(entered.pitch)*Math.sin(entered.yaw))<1e-9);
   assert(Math.abs(delta[2]+10*Math.sin(entered.pitch))<1e-9);
   await p.locator('#snFreeControls [data-free-direction=KeyS]').press('Space');
-  assert((await sn(p)).free.position[0]>-1000);
+  const beforeSelection=(await sn(p)).free;
+  assert(beforeSelection.position[0]>-1000);
 
   const search=p.locator('#snSearch');
   await search.fill('35227046884571776');
@@ -335,7 +336,9 @@ test('stellar Free camera applies the parsec boundary before the first movement 
    assert(free.position.every(value=>Math.abs(value)<=1000));
    assert(Math.abs(Math.hypot(...free.position.map((value,i)=>value-camera.focus[i]))-free.depth)<1e-9);
   };
-  assertCentered(selection);
+  assert.deepEqual(selection.free,beforeSelection);
+  await p.locator('#snCenter').click();
+  assertCentered(await sn(p));
   await p.locator('#snSun').click();
   const sun=await sn(p);
   assert.deepEqual(sun.camera.focus,[0,0,0]);

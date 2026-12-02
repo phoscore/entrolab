@@ -25,6 +25,7 @@ import {smallBodyCopy,groupNames,beltNames,smallBodies,smallBodyById,SMALL_MIN,S
 
 import {orbitToFree,freeToOrbit,aimFree,moveFree,freeNear,freeSpeed} from './free-camera.mjs';
 import {bindFreeControls,freeControlsMarkup,freeCopy} from './free-camera-controls.mjs';
+import {cameraHistory,navigationButton,navigationCopy,separation} from './navigation.mjs';
 
 import {sampleVector} from './encounter-model.mjs';
 import {loadEncounter,loadForecast,extendVoyager,ENCOUNTER,FORECAST} from './our-home-data.mjs';
@@ -34,6 +35,7 @@ const fit = () => ({x:0, y:0, zoom:0});
 const copy = {
   ...voyagerText,
   ...freeCopy,
+  ...navigationCopy,
   voyForecast:['JPL-Prognose öffnen','Open JPL forecast'],
   voyForecastNote:['JPL-Trajektorienprognose · bis 26.11.2027, 00:00 TDB','JPL trajectory forecast · through 26 Nov 2027, 00:00 TDB'],
   apophisEvent:['Vorbeiflug · 13. April 2029','Earth flyby · 13 April 2029'],
@@ -196,12 +198,12 @@ export function mountSolar(root) {
         <div class="ex-map-head"><div><strong data-solar="title"></strong><p data-solar="frame"></p></div>
           <div class="ex-controls">
             <button type="button" id="solOut">−</button><button type="button" id="solIn">+</button>
-            <button type="button" id="solFit" data-solar="fit"></button>
+            <span id="solFitSlot" class="ex-nav-slot"><button type="button" id="solFit" data-solar="fit"></button></span>
             <button type="button" id="solInner" data-solar="inner"></button>
             <button type="button" id="solCenter" data-solar="center"></button>
           </div>
         </div>
-        <div class="ex-solar-viewbar" role="group" aria-label="" id="solViewBar"><button type="button" id="sol2d" data-solar="view2d" aria-pressed="true"></button><button type="button" id="sol3d" data-solar="view3d" aria-pressed="false"></button><button type="button" id="solSun" data-solar="sunHome"></button><button type="button" id="solVoyager" data-solar="voyager" aria-pressed="false"></button><button type="button" id="solHeliosphere" data-solar="helioOpen" aria-pressed="false"></button><button type="button" id="solBeyond" data-solar="beyondOpen" aria-pressed="false" aria-controls="beyondControls"></button><span id="sol3dControls" hidden><button type="button" id="solFree" aria-pressed="false" aria-controls="solFreeControls" data-solar="freeMode"></button><span class="ex-solar-pose-buttons" id="solOrbitPoses"><button type="button" id="solTop" data-solar="topView" aria-pressed="false"></button><button type="button" id="solAngle" data-solar="angleView" aria-pressed="true"></button><button type="button" id="solSide" data-solar="sideView" aria-pressed="false"></button></span><button type="button" id="solTrails" aria-pressed="true"></button></span>
+        <div class="ex-solar-viewbar" role="group" aria-label="" id="solViewBar"><button type="button" id="sol2d" data-solar="view2d" aria-pressed="true"></button><button type="button" id="sol3d" data-solar="view3d" aria-pressed="false"></button><button type="button" id="solSun" data-solar="sunHome"></button><button type="button" id="solVoyager" data-solar="voyager" aria-pressed="false"></button><button type="button" id="solHeliosphere" data-solar="helioOpen" aria-pressed="false"></button><button type="button" id="solBeyond" data-solar="beyondOpen" aria-pressed="false" aria-controls="beyondControls"></button><span id="sol3dControls" hidden><span class="ex-solar-pose-buttons" id="solOrbitPoses"><button type="button" id="solTop" data-solar="topView" aria-pressed="false"></button><button type="button" id="solAngle" data-solar="angleView" aria-pressed="true"></button><button type="button" id="solSide" data-solar="sideView" aria-pressed="false"></button></span><button type="button" id="solTrails" aria-pressed="true"></button></span>
         <span class="ex-flight-frames" role="group" id="solFrames" hidden>
           <button type="button" id="solHelio" data-solar="heliocentric" aria-pressed="true"></button>
           <button type="button" id="solGalactic" data-solar="galactic" aria-pressed="false"></button>
@@ -253,6 +255,16 @@ export function mountSolar(root) {
             <li data-solar="helioLegendShock"></li><li data-solar="helioLegendPause"></li><li data-solar="helioLegendCross"></li>
           </ul>
           <p class="ex-small" id="helioMarkerEpoch" data-solar="helioMarkerEpoch"></p>
+        </div>
+        <div class="ex-camera-nav" role="group" id="solNavigation" hidden>
+          <div class="ex-camera-actions">
+            ${navigationButton('sol','data-solar','Orbit','aria-pressed="true"')}
+            <button type="button" id="solFree" aria-pressed="false" aria-controls="solFreeControls" data-solar="freeMode"></button>
+            ${navigationButton('sol','data-solar','Stop')}
+            ${navigationButton('sol','data-solar','Back')}
+            <span id="solNavFitSlot" class="ex-nav-slot"></span>
+          </div>
+          <p class="ex-camera-distance" id="solCameraDistance"></p>
         </div>
         <div class="ex-map ex-solar-map"><canvas id="solCanvas" tabindex="0" aria-describedby="solHelp solLimit"></canvas></div>
         ${freeControlsMarkup('sol','data-solar')}
@@ -400,6 +412,7 @@ export function mountSolar(root) {
   const relevantSystem = () => system ?? (selected === 'pluto' || reference === 'pluto' ? 'pluto' : null);
   const localSpec = () => ephemerisSpec(system);
   const outerLocal = () => system && localSpec().planetCentred;
+  const navigationPilot=()=>view==='3d'&&!system&&!voyager&&!galactic&&!beyond;
   const distance = () => beyond ? beyond.distance : voyager ? voyager.distance : system ?
     (outerLocal()?Math.max(2.28,2.2*height/width):3.1)*SYSTEMS[system].scaleKm/AU_KM : galactic?.distance??85;
   const minDay = () => beyond ? SMALL_MIN : voyager ? VOY_START : galactic ? GALACTIC_MIN_DAY : outerLocal() ? localSpec().start : MIN_DAY;
@@ -475,10 +488,46 @@ export function mountSolar(root) {
     updateInspector();
   }
 
+  const cameraHistory3d=cameraHistory({
+    button:$('solBack'),
+    capture:()=>({space,free,pose}),
+    restore:checkpoint=>{
+      ({space,free,pose}=checkpoint);
+      setFollow(false);markPose(pose);localize();
+    },
+    cancel:cancelSpace,
+  });
+
+  function updateNavigation(){
+    const pilot=navigationPilot();
+    $('solNavigation').hidden=view!=='3d';
+    for(const id of ['solOrbit','solStop','solBack','solCameraDistance'])$(id).hidden=!pilot;
+    $('solNavigation').setAttribute('aria-label',t('navControls'));
+    const fitButton=$('solFit'), slot=$(pilot?'solNavFitSlot':'solFitSlot');
+    if(fitButton.parentElement!==slot)slot.append(fitButton);
+    fitButton.textContent=t(pilot?'navHome':'fit');
+    $('solCenter').hidden=pilot;
+    $('solJump').textContent=t(pilot?'navGo':'jump');
+    $('solFree').textContent=t(pilot?'navFree':'freeMode');
+    $('solOrbit').setAttribute('aria-pressed',String(!free));
+    if(!pilot){cameraHistory3d.clear();$('solJump').disabled=false;}
+  }
+
+  function updateCameraDistance(target){
+    if(!navigationPilot())return;
+    const eye=free??orbitToFree(space,distance());
+    const range=target?separation(eye.position,target.vector):null;
+    const useKm=range!==null&&range<.01;
+    const value=range===null?'—':`≈ ${n(range*(useKm?AU_KM:1))} ${useKm?'km':'AU'} · ${name(target.body)}`;
+    const el=$('solCameraDistance'),text=t('navDistance')+' · '+value;
+    if(el.textContent!==text)el.textContent=text;
+    $('solJump').disabled=range===null;
+  }
+
   function updateFreeSpeed(){
     if(!free)return;
-    const speed=freeSpeed(free,freeLevel), unit=speed<.01?'km/s':'AU/s';
-    const value=n(speed*(speed<.01?AU_KM:1))+' '+unit;
+    const speed=freeSpeed(free,freeLevel), unit=speed<.01?'km':'AU';
+    const value=n(speed*(speed<.01?AU_KM:1))+' '+unit+' '+t('realSecond');
     $('solFreeSpeedText').textContent=value;
     $('solFreeSpeed').setAttribute('aria-valuetext',value);
   }
@@ -487,12 +536,12 @@ export function mountSolar(root) {
     enabled:()=>Boolean(free&&view==='3d'&&active&&visible&&!document.hidden),
     look:(dx,dy)=>{free=aimFree(free,dx,dy);invalidate();},
     move:(axis,seconds)=>{free=moveFree(free,axis,freeSpeed(free,freeLevel),seconds);},
-    wake:invalidate,
+    wake:invalidate,stop:stopCamera,
   });
 
   function toggleFree(){
     if(view!=='3d')return;
-    cancelSpace();
+    if(navigationPilot())cameraHistory3d.remember();else cancelSpace();
     if(free){
       space=freeToOrbit(free,distance());free=null;markPose(null);
     }else{
@@ -503,7 +552,7 @@ export function mountSolar(root) {
       if(beyond)beyond.fitted=false;
     }
     localize();
-    canvas.focus();
+    canvas.focus({preventScroll:true});
   }
   function resetFreeToOrbitPose(){
     if(free)free=orbitToFree(space,distance());
@@ -807,7 +856,7 @@ export function mountSolar(root) {
   function displayedVector(vector) {
     return galactic ? flightDisplayPoint(galacticPosition(day,vector),day,galactic.schematic) : vector;
   }
-  function center() {
+  function center(approach=false) {
     const vector=selectedBody()?.vector;
     if (!vector) return;
     if (galactic) {
@@ -820,13 +869,34 @@ export function mountSolar(root) {
       if(free)space=freeToOrbit(free,distance());
       const zoom=heliosphere&&selected!=='v1'&&selected!=='v2'
         ? Math.max(0,Math.min(2.5,Math.log10(distance()/Math.max(6,2*Math.hypot(...vector))))) : .55;
-      space={...space,focus:[...displayedVector(vector)],...(voyager?{zoom}:{})};
+      // A useful viewing distance in the ordinary solar scene, independent of symbol size.
+      const standOff=selected==='sun'?1.5:Math.max(.6,Math.min(4,Math.hypot(...vector)*.4));
+      const nextZoom=approach?zoomSpace(space,Math.max(0,Math.log10(distance()/standOff)-space.zoom)).zoom:space.zoom;
+      space={...space,focus:[...displayedVector(vector)],zoom:voyager?zoom:nextZoom};
       resetFreeToOrbitPose();
     }
     else {const [x,y]=eclipticToMap(vector);camera={...camera,x,y};}
     invalidate();
   }
+  function setFollow(value){
+    follow=value;
+    $('solFollow').setAttribute('aria-pressed',String(value));
+  }
+
+  function goToSelection(){
+    if(navigationPilot()){
+      if(!selectedBody())return;
+      cameraHistory3d.remember();
+      setFollow(false);
+      center(true);
+    }else center();
+  }
+
   function select(id, recenter) {
+    if(navigationPilot()){
+      if(id!==selected&&follow)setFollow(false);
+      recenter=false;
+    }
     selected = id;
     if(beyond){
       $('smallTarget').value=smallBodyById.has(id)||id==='pluto'?id:'sun';
@@ -836,7 +906,7 @@ export function mountSolar(root) {
     if(heliosphere?.event&&heliosphere.event.probe!==id)heliosphere.event=null;
     $('solTarget').value=id;
     if(voyager)updateVoyagerTimeline(root,selected,lang());
-    if (recenter || follow) center();
+    if (recenter||follow&&!navigationPilot()) center();
     $('voyPanel').hidden=!voyager||usePlanetPanel();
     $('solPlanetInspector').hidden=Boolean(voyager&&!usePlanetPanel());
     updateInspector();
@@ -1024,6 +1094,7 @@ export function mountSolar(root) {
     $('solInner').textContent=t(system?'moonInner':'inner');
     $('solFrames').hidden = view!=='3d'||Boolean(system||voyager||beyond);
     $('solOrbitPoses').hidden = Boolean(galactic||free);
+    updateNavigation();
     $('solFree').setAttribute('aria-pressed',String(Boolean(free)));
     $('solFreeControls').hidden=!free;
     $('solFreeControls').setAttribute('aria-label',t('freeControls'));
@@ -1085,6 +1156,7 @@ export function mountSolar(root) {
     // DOM readouts are refreshed at most five times per second during playback.
     if (!clock || lastReadout === null || time - lastReadout >= 200) {
       updateClock();updateInspector();lastReadout = time;
+      updateCameraDistance(selectedBody());
     }
     draws++;
     drawMs = performance.now()-started;
@@ -1409,7 +1481,7 @@ export function mountSolar(root) {
   }
 
   const fitView=()=>{
-    follow=false;$('solFollow').setAttribute('aria-pressed','false');
+    setFollow(false);
     if(beyond){
       fitSmall([...current().map(({vector})=>vector),...beltFitPoints(beyond.belts)],true);
     }else if(heliosphere){
@@ -1490,7 +1562,19 @@ export function mountSolar(root) {
     if(view==='3d'){setSpace(zoomSpace(space,value-space.zoom));invalidate();}
     else gestures.zoomTo(value);
   });
-  listen($('solFit'),'click',fitView);
+  function home(){
+    if(navigationPilot())cameraHistory3d.remember();
+    fitView();
+  }
+  listen($('solFit'),'click',home);
+  listen($('solOrbit'),'click',()=>{if(free)toggleFree();});
+  listen($('solBack'),'click',()=>{
+    cameraHistory3d.back();
+    if($('solBack').disabled)canvas.focus({preventScroll:true});
+  });
+  listen($('solStop'),'click',stopCamera);
+  listen(window,'blur',cancelSpace);
+  listen(canvas,'blur',cancelSpace);
   listen($('solFree'),'click',toggleFree);
   listen($('solFreeSpeed'),'input',()=>{freeLevel=Number($('solFreeSpeed').value);updateFreeSpeed();});
   listen($('solInner'),'click',()=>{
@@ -1509,10 +1593,15 @@ export function mountSolar(root) {
     else setCamera({...fit(),zoom:1.2});
   });
   listen($('solCenter'),'click',center);
+  function stopCamera(){
+    cancelSpace();
+    if(navigationPilot()&&follow)setFollow(false);
+  }
   function cancelSpace(){
     freeInput.release();
-    for(const id of spacePointers.keys())if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
+    const captured=[...spacePointers.keys()];
     spacePointers.clear();spaceGesture=null;canvas.dataset.interacting='false';
+    for(const id of captured)if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
   }
   function spacePoint(event){
     const r=canvas.getBoundingClientRect();
@@ -1524,8 +1613,9 @@ export function mountSolar(root) {
     spaceGesture=mid?{point:mid,span:points.length===2?Math.hypot(points[0][0]-points[1][0],points[0][1]-points[1][1]):0,camera:free??space}:null;
   }
   listen(canvas,'pointerdown',event=>{
-    if(view!=='3d'||event.button!==0||spacePointers.size>=2)return;
-    canvas.focus({preventScroll:true});canvas.setPointerCapture(event.pointerId);
+    if(view!=='3d'||event.button!==0||spacePointers.size>=(free?1:2))return;
+    if(event.pointerType!=='touch'||!freeInput.moving())canvas.focus({preventScroll:true});
+    canvas.setPointerCapture(event.pointerId);
     spacePointers.set(event.pointerId,spacePoint(event));
     spaceMoved=spacePointers.size>1;resetSpaceGesture();
     canvas.dataset.interacting='true';
@@ -1536,8 +1626,9 @@ export function mountSolar(root) {
     const points=[...spacePointers.values()];
     const mid=points.length===2?[(points[0][0]+points[1][0])/2,(points[0][1]+points[1][1])/2]:points[0];
     const dx=mid[0]-spaceGesture.point[0],dy=mid[1]-spaceGesture.point[1];
-    if(Math.hypot(dx,dy)>4)spaceMoved=true;
-    if(points.length===1&&Math.hypot(dx,dy)>4)markPose(null);
+    if(!spaceMoved&&Math.hypot(dx,dy)<=4)return;
+    spaceMoved=true;
+    if(!free&&points.length===1)markPose(null);
     if(free){
       const {yaw,pitch}=aimFree(spaceGesture.camera,dx,-dy);
       free={...free,yaw,pitch};invalidate();return;
@@ -1548,7 +1639,8 @@ export function mountSolar(root) {
   });
   for(const eventName of ['pointerup','pointercancel','lostpointercapture'])listen(canvas,eventName,event=>{
     if(view!=='3d'||!spacePointers.has(event.pointerId))return;
-    if(eventName==='pointerup'&&!spaceMoved&&spacePointers.size===1){
+    if(eventName!=='pointerup'){cancelSpace();return;}
+    if(!spaceMoved&&spacePointers.size===1){
       const [x,y]=spacePoint(event);
       const hit=[...markers].sort((a,b)=>a.depth-b.depth).find(m=>Math.hypot(m.x-x,m.y-y)<=Math.max(13,m.radius+3));
       if(hit)select(hit.body.id,false);
@@ -1570,8 +1662,8 @@ export function mountSolar(root) {
     if(Object.hasOwn(arrows,event.key)){event.preventDefault();setSpace(rotateSpace(space,...arrows[event.key]));markPose(null);invalidate();}
     else if(['+','=','-','Home','Escape'].includes(event.key)){
       event.preventDefault();
-      if(event.key==='Home')fitView();
-      else if(event.key==='Escape')$('solFit').focus();
+      if(event.key==='Home')home();
+      else if(event.key==='Escape'){stopCamera();$('solFit').focus({preventScroll:true});}
       else zoomBy(event.key==='-'?-.25:.25);
     }
   });
@@ -1589,7 +1681,11 @@ export function mountSolar(root) {
   }
   listen($('sol2d'),'click',()=>{if(system)exitSystem('2d');else switchView('2d');});
   listen($('sol3d'),'click',()=>switchView('3d'));
-  listen($('solSun'),'click',()=>{if(!voyager)exitSystem();select('sun',true);});
+  listen($('solSun'),'click',()=>{
+    if(!voyager)exitSystem();
+    select('sun',true);
+    if(navigationPilot())goToSelection();
+  });
   listen($('solBeyond'),'click',toggleBeyond);
   for(const input of root.querySelectorAll('[data-beyond-group],[data-beyond-belt]')){
     listen(input,'change',()=>{
@@ -1682,7 +1778,7 @@ export function mountSolar(root) {
   });
   listen($('solTarget'),'change',()=>select($('solTarget').value,false));
   listen($('solReference'),'change',()=>{reference=$('solReference').value;updateInspector();invalidate();});
-  listen($('solJump'),'click',center);
+  listen($('solJump'),'click',goToSelection);
   listen($('solFollow'),'click',()=>{
     follow=!follow;$('solFollow').setAttribute('aria-pressed',String(follow));
     if(follow)center();invalidate();

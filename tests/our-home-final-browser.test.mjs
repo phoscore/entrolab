@@ -98,7 +98,7 @@ test('native Chromium free translation and look, focus release, restored scenes 
     markerContinuity(orbit,await get(p),'jupiter');
     assert(await p.locator('#solPlay').isDisabled());
     await p.locator('#solFreeSpeed').fill('1');
-    assert.match(await p.locator('#solFreeSpeedText').textContent(),/AU\/s/);
+    assert.match(await p.locator('#solFreeSpeedText').textContent(),/AU pro realer Sekunde/);
     await move(p,'w');await move(p,'d');await move(p,'e');
     const moved=await get(p);
     assert(Math.hypot(...moved.free.position)>5&&Math.hypot(...moved.free.position)<30);
@@ -144,7 +144,7 @@ test('native Chromium free translation and look, focus release, restored scenes 
     assert.equal((await get(p)).free,null);
     await click(p,'#solFree');
     await p.locator('#solFreeSpeed').fill('0');
-    assert.match(await p.locator('#solFreeSpeedText').textContent(),/km\/s/);
+    assert.match(await p.locator('#solFreeSpeedText').textContent(),/km pro realer Sekunde/);
     await move(p,'a');await shot(p,'moon');
     await click(p,'#solGlobal');
     assert.deepEqual((await get(p)).free,{...saved,level:0});
@@ -219,7 +219,7 @@ test('native touch look and held directions at 390 and 320 CSS pixels',async()=>
       }
       assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
       await click(p,'[data-language=en]');
-      assert.match(await p.locator('#solFreeSpeedText').textContent(),/AU\/s|km\/s/);
+      assert.match(await p.locator('#solFreeSpeedText').textContent(),/(?:AU|km) per real second/);
       assert.equal(await p.locator('[data-free-direction=KeyW]').textContent(),'Forward');
       await settle(p);await shot(p,String(width));
       if(width===320)await shot(p,'controls-320','#solFreeControls');

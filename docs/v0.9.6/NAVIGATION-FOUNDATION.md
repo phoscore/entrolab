@@ -1,0 +1,26 @@
+# v0.9.6 · A2 Navigation Foundation
+
+## Scope and architecture
+
+The pilot applies to the main heliocentric 3D Solar System and Stellar Neighborhood. Both keep their scene-specific projection, target positions, frame, units and scale bounds. The shared layer provides the camera command vocabulary, a single previous camera snapshot and input cancellation. The two scene hosts still own the geometry and resolve targets themselves. This lets a future scene use the same commands with its own scale and coordinate frame.
+
+Solar 2D and the sky map keep their own controls. The Solar System’s moon systems, Galactic Motion, Voyager, heliosphere and small bodies keep their mission and time controls and camera behavior. The free-flight input improvements also apply to those 3D subviews. The visible release number stays at v0.9.5.
+
+## Commands and input
+
+- Selecting a planet or catalogue entry changes the inspector while preserving camera pose. Selecting another planet releases an active follow so that the camera does not jump to the new selection. An explicit follow remains available in the main Solar System orbit controls.
+- **Zum Objekt / Go to object** frames the current selection in the active camera mode. The jump is immediate and does not change model time. At overview zoom, the heliocentric view uses a stand-off of 0.6–4 AU for planets according to their current distance from the Sun and 1.5 AU for the Sun. Stellar Neighborhood uses 2 pc, subject to camera bounds. Both retain a closer zoom if one is already active. The Sun is the default target in Stellar Neighborhood. Its separate shortcut preserves the existing zoom.
+- **Orbit** and **Freiflug / Free flight** sit side by side. Switching preserves the camera eye and view direction where bounds permit. On returning from free flight, a pivot on the current line of sight preserves the image. Go to object selects the target as the new pivot. Rotating after the switch uses that scene-local pivot.
+- **Kamera zurück / Camera back** restores one recent camera snapshot from a mode change, Go to object, or Home. It restores camera state and leaves the current selection, model time and speed setting in place. In the Solar pilot it also covers the shortcut to the Sun, and in the Stellar pilot the shortcut saves the previous camera as well. A fresh command replaces the snapshot. Browsers retain their own Back navigation.
+- **Übersicht / Home** restores the scene overview in the active mode. **Stopp / Stop** cancels camera inputs and releases follow in the Solar pilot. It leaves simulation playback on its existing clock. Escape on the canvas also stops motion and returns keyboard focus to Home.
+- Drag to look. Arrows aim with the canvas focused, with Shift for finer steps. WASD translate sideways and forward/back, and Q/E move vertically relative to the camera. Direction buttons support one-shot keyboard activation and press-and-hold pointer input. On a touch screen, one thumb can hold a direction while another drags the map. Stop is also available on the direction pad. Pointer cancellation, lost capture, focus loss and leaving the view release motion. Translation uses real frame time with an 80 ms cap on a single step.
+- The tempo slider is logarithmic over the existing camera range, with quarter-level adjustments and an explicit rate per real second. Default rate depends on the camera's starting depth for the current view. Camera distance is the straight-line separation from the virtual camera to the displayed target position. In Stellar Neighborhood, that readout uses the selected pc/ly unit and is separate from the catalogue’s estimated heliocentric distance. Camera speed can exceed the speed of light because it describes movement of the viewpoint in the visualization.
+
+## Acceptance and evidence
+
+- Run `node scripts/test.mjs`, `node scripts/check-benchmarks.mjs`, `node scripts/verify-original.mjs` and `npm run test:browser`. The existing test runners include the new Chromium scenarios.
+- Check both views in DE and EN at 1440, 390 and 320 CSS px, including target selection, Go to object, the Orbit/Free transition, view recovery and layout. The selected marker should move by no more than 0.5 CSS px when entering Free in the ordinary, unclamped comparison. See `navigation-*.png` and `navigation-layout-*.json` in the Chromium evidence.
+- Check native touch press-and-hold, simultaneous look and translation, cancellation, Stop and leaving/reentering a scene. Existing tests also exercise 100 mode cycles, idle frame scheduling, resource bounds, model-time playback, Reduced Motion, asynchronous catalogue failures and mission/ephemeris behavior.
+- Compare changed paths with the base to verify all scientific model modules, catalogues, ephemerides, original checksums, data contracts and release markers are untouched.
+- Bounds can still shift the view when an orbit eye lies outside the allowed free-flight volume. Orbit is a virtual camera motion rather than a physical orbit. Current controls are verified with desktop Chromium and emulated mobile viewports and touch. Physical handset ergonomics, browser engines other than Chromium and independent novice usability remain outside this evidence.
+- Cross-scene travel, animated arrivals, additional catalogues and a renderer change remain later work.

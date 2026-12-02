@@ -85,9 +85,11 @@ test('Stellar Neighborhood loads lazily, centres the Sun and opens a matching sp
     const side=(await state(p)).neighborhood;
     const estimate=await p.locator('#snDistance').innerText();
     assert.equal(side.unit,'pc');assert.equal(side.selected,source.id);
-    assert.ok(side.camera.focus.some(v=>v!==0));
+    assert.deepEqual(side.camera,overview.camera,'search, list and map selections leave the camera in place');
+    await p.locator('#snCenter').click();
     await p.locator('#snCanvas').scrollIntoViewIfNeeded();
-    const beforeDrag=side.camera;
+    const beforeDrag=(await state(p)).neighborhood.camera;
+    assert.ok(beforeDrag.focus.some(v=>v!==0));
     const area=await p.locator('#snCanvas').boundingBox();
     await p.mouse.move(area.x+area.width/2,area.y+area.height/2);
     await p.mouse.down();
