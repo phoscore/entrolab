@@ -199,3 +199,29 @@ test('native touch holds, aims and cancels in both scenes, plus focus and view l
     assert.deepEqual(harness.errors,[]);
   }finally{await context.close();}
 });
+
+test('solar camera commands keep live model time, selection, comparison and browser history separate', {timeout:30000},async()=>{
+  const {p,context}=await harness.lab({viewport:{width:1440,height:1050},reducedMotion:'no-preference'});
+  try{
+    await chooseLab(p,'explorer');
+    const canvas=await open(p,'solar');
+    await p.locator('#solReference').selectOption('earth');
+    await selectTarget(p,'solar');
+    await p.locator('#solPlay').click();
+    await canvas.scrollIntoViewIfNeeded();
+    const model=await state(p,'solar');
+    assert.equal(model.playing,true);
+    const history=await p.evaluate(()=>({length:window.history.length,path:location.href}));
+    for(const id of ['solJump','solFree','solStop','solFit','solBack','solOrbit']){
+      await p.locator('#'+id).click();
+      const current=await state(p,'solar');
+      assert.equal(current.playing,true,id);
+      assert.equal(current.selected,'saturn',id);
+      assert.equal(current.reference,'earth',id);
+      assert(current.day>=model.day,id);
+    }
+    await p.waitForFunction(day=>entrolabExplorer.inspect().solar.day>day,model.day);
+    assert.deepEqual(await p.evaluate(()=>({length:window.history.length,path:location.href})),history);
+    assert.deepEqual(harness.errors,[]);
+  }finally{await context.close();}
+});
