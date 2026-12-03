@@ -8,20 +8,19 @@ import {distanceDisplay,neighborhoodDirection,neighborhoodFocus,neighborhoodHit,
   neighborhoodRotate,neighborhoodZoom,neighborhoodFitDistance,NEIGHBORHOOD_FREE_LIMITS,NEIGHBORHOOD_MAX_ZOOM} from './neighborhood-space.mjs';
 import {aimFree,freeSpeed,freeToOrbit,moveFree,orbitToFree} from './free-camera.mjs';
 import {bindFreeControls,freeControlsMarkup,freeCopy} from './free-camera-controls.mjs';
+import {cameraHistory,focusNavigationTarget,isCameraInput,navigationButton,navigationCopy,separation} from './navigation.mjs';
 const valueOf=(el,value)=>{if(el.textContent!==value)el.textContent=value;};
 const formatter=['de-DE','en-GB'].map(locale=>new Intl.NumberFormat(locale,{maximumSignificantDigits:8}));
 const copy={
   ...freeCopy,
+  ...navigationCopy,
   observer:['Beobachter','Observer'],
   viewCenter:['Blickpunkt','View centre'],
-  realSecond:['pro realer Sekunde','per real second'],
   title:['Sonnenumgebung','Stellar Neighborhood'],
   origin:['Sonne im Ursprung','Sun at the origin'],
   intro:['Geschätzte Positionen um die Sonne · statische 3D-Karte · Gaia J2016.0','Estimated positions around the Sun · static 3D map · Gaia J2016.0'],
   in:['Hineinzoomen','Zoom in'],
   out:['Herauszoomen','Zoom out'],
-  fit:['Übersicht','Overview'],
-  center:['Auswahl zentrieren','Centre selection'],
   solarFocus:['Zur Sonne','To the Sun'],
   zoom:['Zoom','Zoom'],
   units:['Einheit','Units'],
@@ -94,9 +93,27 @@ export function mountNeighborhood(root,{onSky}) {
       </header>
       <div class="ex-layout sn-layout"><div class="ex-left">
         <div class="sn-toolbar"><div class="ex-controls"><button id="snOut" type="button">−</button><button id="snIn" type="button">+</button>
-          <button id="snHome" type="button" data-sn="fit"></button><button id="snSun" type="button" data-sn="solarFocus"></button><button id="snCenter" type="button" data-sn="center" disabled></button><button id="snFree" type="button" aria-pressed="false"></button></div>
+          <button id="snSun" type="button" data-sn="solarFocus"></button></div>
           <div class="sn-options"><label><span data-sn="units"></span><select id="snUnit"><option value="pc" data-sn="pc"></option><option value="ly" data-sn="ly" selected></option></select></label>
           <label><input id="snConnection" type="checkbox" checked><span data-sn="connection"></span></label></div></div>
+        <div class="sn-targets">
+          <div class="sn-target-search">
+            <label for="snSearch"><span data-sn="search"></span><input id="snSearch" type="search" autocomplete="off" aria-describedby="snHint"></label>
+            <button type="button" id="snCenter" data-sn="navGo" disabled></button>
+          </div>
+          <p id="snHint" class="ex-small" data-sn="searchHint"></p>
+          <p id="snResults" class="ex-small" aria-live="polite"></p><div id="snList" class="ex-list"></div>
+        </div>
+        <div class="ex-camera-nav" role="group" id="snNavigation">
+          <div class="ex-camera-actions">
+            ${navigationButton('sn','data-sn','Orbit','aria-pressed="true"')}
+            ${navigationButton('sn','data-sn','Free','aria-pressed="false" aria-controls="snFreeControls"')}
+            ${navigationButton('sn','data-sn','Stop')}
+            ${navigationButton('sn','data-sn','Back')}
+            ${navigationButton('sn','data-sn','Home')}
+          </div>
+          <p class="ex-camera-distance" id="snCameraDistance"></p>
+        </div>
         <div class="ex-map sn-map"><canvas id="snCanvas" tabindex="0" aria-describedby="snAxes snHelp snHow"></canvas></div>
         ${freeControlsMarkup('sn','data-sn')}
         <div class="sn-caption"><p id="snAxes"></p><p id="snHow" data-sn="how"></p><p id="snCount"></p><p id="snHidden"></p><p id="snStatus" role="status"></p>
@@ -105,8 +122,6 @@ export function mountNeighborhood(root,{onSky}) {
         <div class="ex-notes"><p id="snHelp" data-sn="help"></p><details><summary data-sn="about"></summary><p id="snCut"></p><p data-sn="scope"></p><p data-sn="science"></p><p data-sn="epoch"></p><p data-sn="axes"></p><p data-sn="markers"></p>
           <a id="snCredits" data-sn="credits" target="_blank" rel="noopener"></a></details></div>
       </div><aside class="ex-aside sn-aside">
-        <label for="snSearch" data-sn="search"></label><input id="snSearch" type="search" autocomplete="off" aria-describedby="snHint">
-        <p id="snHint" class="ex-small" data-sn="searchHint"></p><p id="snResults" class="ex-small" aria-live="polite"></p><div id="snList" class="ex-list"></div>
         <section class="ex-inspector" aria-labelledby="snInspectorTitle"><h2 id="snInspectorTitle" data-sn="inspect"></h2><div id="snInspector"></div></section>
       </aside></div>
     </div>`;
@@ -176,7 +191,7 @@ export function mountNeighborhood(root,{onSky}) {
   }
   function showDetail() {
     inspector.replaceChildren();
-    $('snCenter').disabled=!data||selected<0;
+    $('snCenter').disabled=!data;
     if(!data||selected<0) {inspector.append(el('p',t('choose'),'ex-small'));return;}
     const verified=known(idAt(selected));
     const annotation=neighborhoodAnnotation(idAt(selected));
@@ -248,9 +263,13 @@ export function mountNeighborhood(root,{onSky}) {
         connection:selected>=0?approximate(selected):''}});
     ({marks,visible,overlap,limited,origin,inView:sunVisible}=drawn);
     const {longitude,latitude}=neighborhoodDirection(free??camera);
-    const pose=free?`${t('freeMode')} · ${t('observer')} XYZ (${free.position.map(shortNumber).join(' / ')}) pc`:
+    const pose=free?`${t('navFree')} · ${t('observer')} XYZ (${free.position.map(shortNumber).join(' / ')}) pc`:
       `${t('pivot')} · ${pivot>=0?nameAt(pivot):pivot===-1?t('sun'):t('viewCenter')}`;
     valueOf($('snAxes'),`${pose}  |  ${t('looking')} l ${n(Math.round(longitude)%360)}°, b ${n(Math.round(latitude)||0)}°${sunVisible?'':' · '+t('outside')}`);
+    const eye=free??orbitToFree(camera,baseDistance());
+    const range=separation(eye.position,selected<0?[0,0,0]:vector(selected));
+    const cameraRange=shortNumber(range*(unit==='ly'?PC_TO_LY:1));
+    valueOf($('snCameraDistance'),`${t('navDistance')} · ≈ ${cameraRange} ${unitName()} · ${selected<0?t('sun'):nameAt(selected)}`);
     $('snZoom').value=String(camera.zoom);
     $('snOut').disabled=camera.zoom<=0;
     $('snIn').disabled=camera.zoom>=NEIGHBORHOOD_MAX_ZOOM;
@@ -266,15 +285,19 @@ export function mountNeighborhood(root,{onSky}) {
     ctx?.setTransform(w/width,0,0,h/height,0,0);invalidate();
   }
   function center() {
-    if(!data||selected<0)return;
-    pivot=selected;reposition(neighborhoodFocus(currentOrbit(),vector(selected)));
+    if(!data)return;
+    cameraHistory3d.remember();
+    const orbit=currentOrbit();
+    const approach=neighborhoodZoom(orbit,Math.max(orbit.zoom,Math.log10(baseDistance()/2)));
+    pivot=selected;
+    reposition(neighborhoodFocus(approach,selected<0?[0,0,0]:vector(selected)));
   }
-  async function choose(row,focusMap=true) {
+  async function choose(row) {
     if(!data||!active||!loader)return;
     const rev=++detailRev;
-    loader.changeView();selected=row;detail=null;detailState='loading';
-    if(focusMap)center();
+    loader.changeView();selected=row;detail=null;detailState=row<0?'idle':'loading';
     showDetail();showList();invalidate();
+    if(row<0)return;
     try {
       const found=await neighborhoodDetails(data,loader,row);
       if(rev!==detailRev||!active)return;
@@ -292,7 +315,7 @@ export function mountNeighborhood(root,{onSky}) {
       const loaded=data??await loadNeighborhood(own.signal);
       if(own.signal.aborted)return;
       data=loaded;loader=neighborhoodLoader(data.manifest);status='ready';refreshNames();
-      if(selected>=0&&!detail)void choose(selected,false);
+      if(selected>=0&&!detail)void choose(selected);
       summary();showList();showDetail();invalidate();
     } catch {
       if(own.signal.aborted)return;
@@ -318,7 +341,8 @@ export function mountNeighborhood(root,{onSky}) {
   const shortNumber=value=>positionFormatter[lang()].format(value);
   function cameraControls(){
     const isFree=Boolean(free);
-    valueOf($('snFree'),t('freeMode'));
+    $('snNavigation').setAttribute('aria-label',t('navControls'));
+    $('snOrbit').setAttribute('aria-pressed',String(!isFree));
     $('snFree').setAttribute('aria-pressed',String(isFree));
     $('snFreeControls').hidden=!isFree;
     $('snFreeControls').setAttribute('aria-label',t('freeControls'));
@@ -335,14 +359,20 @@ export function mountNeighborhood(root,{onSky}) {
   const freeInput=bindFreeControls({canvas,controls:$('snFreeControls'),listen,
     enabled:()=>Boolean(free&&active&&seen&&!document.hidden),look,
     move:(axis,seconds)=>{free=moveFree(free,axis,speed(),seconds,NEIGHBORHOOD_FREE_LIMITS);},
-    wake:invalidate,
+    wake:invalidate,stop:stopMotion,
   });
   function reposition(next){
     if(free){freeInput.release();free=enterFree(next);cameraControls();}
     setCamera(next);
   }
+  const cameraHistory3d=cameraHistory({
+    button:$('snBack'),
+    capture:()=>({camera,free,pivot}),
+    restore:checkpoint=>{({camera,free,pivot}=checkpoint);cameraControls();invalidate();},
+    cancel:stopMotion,
+  });
   function toggleCamera(){
-    cancelOrbit();freeInput.release();
+    cameraHistory3d.remember();
     if(free){
       const next=currentOrbit();
       if(next.focus.some((value,i)=>Math.abs(value-camera.focus[i])>1e-9))pivot=-2;
@@ -350,9 +380,14 @@ export function mountNeighborhood(root,{onSky}) {
     }
     else free=enterFree(camera);
     cameraControls();invalidate();
+    focusNavigationTarget(canvas);
   }
-  const fit=()=>{pivot=-1;reposition(neighborhoodHome());};
-  const centerSun=()=>{pivot=-1;reposition({...currentOrbit(),focus:[0,0,0]});};
+  const fit=()=>{
+    cameraHistory3d.remember();pivot=-1;reposition(neighborhoodHome());
+  };
+  const centerSun=()=>{
+    cameraHistory3d.remember();pivot=-1;reposition({...currentOrbit(),focus:[0,0,0]});
+  };
   const zoomTo=zoom=>setCamera(neighborhoodZoom(camera,zoom));
   const zoomBy=delta=>zoomTo(camera.zoom+delta);
   const pointers=new Map();
@@ -366,13 +401,17 @@ export function mountNeighborhood(root,{onSky}) {
     pointers.clear();resetOrbit();canvas.dataset.interacting='false';
     for(const id of captured)if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
   }
+  function stopMotion(){
+    cancelOrbit();freeInput.release();
+  }
   function suspendInput(){
     if(frame!==null)cancelAnimationFrame(frame);
-    frame=null;cancelOrbit();freeInput.release();
+    frame=null;stopMotion();
   }
   listen(canvas,'pointerdown',event=>{
     if(event.button!==0||pointers.size>=(free?1:2))return;
-    canvas.focus({preventScroll:true});canvas.setPointerCapture(event.pointerId);
+    if(event.pointerType!=='touch'||!freeInput.moving())canvas.focus({preventScroll:true});
+    canvas.setPointerCapture(event.pointerId);
     pointers.set(event.pointerId,[event.clientX,event.clientY]);moved=pointers.size>1;
     resetOrbit();canvas.dataset.interacting='true';
   });
@@ -395,39 +434,46 @@ export function mountNeighborhood(root,{onSky}) {
   });
   for(const type of ['pointerup','pointercancel','lostpointercapture'])listen(canvas,type,event=>{
     if(!pointers.has(event.pointerId))return;
-    if(type==='pointerup'&&!moved&&pointers.size===1){
+    if(type!=='pointerup'){stopMotion();return;}
+    if(!moved&&pointers.size===1){
       const {left,top}=canvas.getBoundingClientRect(),x=event.clientX-left,y=event.clientY-top;
-      if(sunVisible&&Math.hypot(x-origin[0],y-origin[1])<=8)centerSun();
+      if(sunVisible&&Math.hypot(x-origin[0],y-origin[1])<=8){groupRows=[];search.value='';void choose(-1);}
       else {
         const mark=neighborhoodHit(marks,x,y);
-        if(mark){groupRows=mark.members;search.value='';void choose(mark.row,false);}
+        if(mark){groupRows=mark.members;search.value='';void choose(mark.row);}
       }
     }
     pointers.delete(event.pointerId);resetOrbit();
     if(!pointers.size)canvas.dataset.interacting='false';
   });
   listen(canvas,'wheel',event=>{
-    if(free||document.activeElement!==canvas)return;
+    if(free||document.activeElement!==canvas||!isCameraInput(event)||event.shiftKey)return;
     event.preventDefault();
     const scale=event.deltaMode===1?16:event.deltaMode===2?height:1;
     zoomBy(-Math.max(-.4,Math.min(.4,event.deltaY*scale*.001)));
   },{passive:false});
   const arrows={ArrowLeft:[-36,0],ArrowRight:[36,0],ArrowUp:[0,-36],ArrowDown:[0,36]};
   listen(canvas,'keydown',event=>{
-    if(freeInput.onMapKey(event))return;
+    if(!isCameraInput(event)||freeInput.onMapKey(event))return;
     if(free&&!['Home','Escape'].includes(event.key))return;
     if(Object.hasOwn(arrows,event.key)){
       event.preventDefault();setCamera(neighborhoodRotate(camera,...arrows[event.key]));
     }else if(['+','=','-','Home','Escape'].includes(event.key)){
       event.preventDefault();
       if(event.key==='Home')fit();
-      else if(event.key==='Escape')$('snHome').focus();
+      else if(event.key==='Escape'){stopMotion();focusNavigationTarget($('snHome'));}
       else zoomBy(event.key==='-'?-.25:.25);
     }
   });
   listen($('snFree'),'click',toggleCamera);
+  listen($('snOrbit'),'click',()=>{if(free)toggleCamera();});
+  listen($('snStop'),'click',stopMotion);
+  listen($('snBack'),'click',()=>{
+    cameraHistory3d.back();
+    if($('snBack').disabled)focusNavigationTarget(canvas);
+  });
   listen($('snFreeSpeed'),'input',()=>{freeLevel=Number($('snFreeSpeed').value);cameraControls();});
-  listen(canvas,'blur',cancelOrbit);listen(window,'blur',cancelOrbit);
+  listen(canvas,'blur',stopMotion);listen(window,'blur',stopMotion);
   listen($('snIn'),'click',()=>zoomBy(.25));listen($('snOut'),'click',()=>zoomBy(-.25));
   listen($('snZoom'),'input',()=>zoomTo(Number($('snZoom').value)));
   listen($('snHome'),'click',fit);listen($('snCenter'),'click',center);listen($('snRetry'),'click',()=>void start());
@@ -436,9 +482,9 @@ export function mountNeighborhood(root,{onSky}) {
   listen($('snConnection'),'change',invalidate);
   listen(search,'input',()=>{groupRows=[];showList();});
   listen(search,'keydown',event=>{if(event.key==='Enter'&&shown.length===1){event.preventDefault();void choose(shown[0]);}});
-  listen(list,'click',event=>{const row=event.target.closest('[data-sn-row]')?.dataset.snRow;if(row!==undefined)void choose(Number(row),groupRows.length<2);});
+  listen(list,'click',event=>{const row=event.target.closest('[data-sn-row]')?.dataset.snRow;if(row!==undefined)void choose(Number(row));});
   listen(inspector,'click',event=>{
-    if(event.target.closest('[data-sn-retry]'))void choose(selected,false);
+    if(event.target.closest('[data-sn-retry]'))void choose(selected);
     if(event.target.closest('[data-sn-sky]')&&detail)onSky(detail);
   });
   listen(document,'visibilitychange',()=>{
@@ -458,7 +504,7 @@ export function mountNeighborhood(root,{onSky}) {
     overlapSample:data?marks.filter(m=>m.members.length>1&&m.x>20&&m.x<width-20&&m.y>50&&m.y<height-40&&
       (!sunVisible||Math.hypot(m.x-origin[0],m.y-origin[1])>8)).slice(0,4)
       .map(({row,x,y})=>({id:idAt(row),x,y,members:neighborhoodHit(marks,x,y).members.map(idAt)})):[],
-    selected:selected>=0?idAt(selected):null,detailState,
+    selected:selected>=0?idAt(selected):null,selectedMarker:marks.find(({row})=>row===selected)??null,detailState,
     positionBytes:data?data.xyz.byteLength+data.ids.byteLength+data.magnitude.byteLength+data.order.byteLength:0,canvasBytes:canvas.width*canvas.height*4,
     draws,duration,scheduled:frame!==null,requests:loader?.active??0,cacheBytes:loader?.cache.byteLength??0}),
     dispose(){if(disposed)return;setActive(false);disposed=true;controller.abort();resizeObserver.disconnect();intersection.disconnect();unsubscribe();data=null;marks=[];root.replaceChildren();},

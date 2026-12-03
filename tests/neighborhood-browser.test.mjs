@@ -85,9 +85,11 @@ test('Stellar Neighborhood loads lazily, centres the Sun and opens a matching sp
     const side=(await state(p)).neighborhood;
     const estimate=await p.locator('#snDistance').innerText();
     assert.equal(side.unit,'pc');assert.equal(side.selected,source.id);
-    assert.ok(side.camera.focus.some(v=>v!==0));
+    assert.deepEqual(side.camera,overview.camera,'search, list and map selections leave the camera in place');
+    await p.locator('#snCenter').click();
     await p.locator('#snCanvas').scrollIntoViewIfNeeded();
-    const beforeDrag=side.camera;
+    const beforeDrag=(await state(p)).neighborhood.camera;
+    assert.ok(beforeDrag.focus.some(v=>v!==0));
     const area=await p.locator('#snCanvas').boundingBox();
     await p.mouse.move(area.x+area.width/2,area.y+area.height/2);
     await p.mouse.down();
@@ -171,10 +173,25 @@ test('Stellar Neighborhood is usable at 320 and 390 px under Reduced Motion, wit
       // The camera caption is translated during the next visible canvas redraw.
       await p.waitForFunction(()=>/Camera pivot · Sun.*Looking toward/.test(document.getElementById('snAxes').innerText),null,{timeout:5000});
       const times=[];
+      const canvas=p.locator('#snCanvas');
       for(let i=0;i<20;i++) {
-        const prior=(await state(p)).neighborhood.draws;
-        await p.locator('#snZoom').evaluate((el,v)=>{el.value=String(v);el.dispatchEvent(new Event('input',{bubbles:true}));},.3+.1*(i%6));
-        await p.waitForFunction(prior=>window.entrolabExplorer.inspect().neighborhood.draws>prior,prior);
+        // Keep the map fully visible while measuring an input that does not scroll the range control into view.
+        await canvas.evaluate(async el=>{
+          const rect=el.getBoundingClientRect();
+          if(rect.top<0||rect.bottom>window.innerHeight)el.scrollIntoView({block:'center',behavior:'instant'});
+          await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+        });
+        const {prior,zoom}=await p.locator('#snZoom').evaluate((el,v)=>{
+          const prior=window.entrolabExplorer.inspect().neighborhood.draws;
+          el.value=String(v);
+          const zoom=Number(el.value);
+          el.dispatchEvent(new Event('input',{bubbles:true}));
+          return {prior,zoom};
+        },.3+.1*(i%6));
+        await p.waitForFunction(({prior,zoom})=>{
+          const view=window.entrolabExplorer.inspect().neighborhood;
+          return view.draws>prior&&view.camera.zoom===zoom&&!view.scheduled;
+        },{prior,zoom});
         const current=(await state(p)).neighborhood;
         assert.ok(current.markers<=(mobile?1050:2200));times.push(current.duration);
       }

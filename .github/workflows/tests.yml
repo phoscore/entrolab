@@ -33,7 +33,7 @@ jobs:
   browser-review:
     name: Chromium UX regressions
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
         with:
