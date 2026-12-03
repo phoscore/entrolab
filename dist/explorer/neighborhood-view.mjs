@@ -8,7 +8,7 @@ import {distanceDisplay,neighborhoodDirection,neighborhoodFocus,neighborhoodHit,
   neighborhoodRotate,neighborhoodZoom,neighborhoodFitDistance,NEIGHBORHOOD_FREE_LIMITS,NEIGHBORHOOD_MAX_ZOOM} from './neighborhood-space.mjs';
 import {aimFree,freeSpeed,freeToOrbit,moveFree,orbitToFree} from './free-camera.mjs';
 import {bindFreeControls,freeControlsMarkup,freeCopy} from './free-camera-controls.mjs';
-import {cameraHistory,navigationButton,navigationCopy,separation} from './navigation.mjs';
+import {cameraHistory,focusNavigationTarget,isCameraInput,navigationButton,navigationCopy,separation} from './navigation.mjs';
 const valueOf=(el,value)=>{if(el.textContent!==value)el.textContent=value;};
 const formatter=['de-DE','en-GB'].map(locale=>new Intl.NumberFormat(locale,{maximumSignificantDigits:8}));
 const copy={
@@ -380,7 +380,7 @@ export function mountNeighborhood(root,{onSky}) {
     }
     else free=enterFree(camera);
     cameraControls();invalidate();
-    canvas.focus({preventScroll:true});
+    focusNavigationTarget(canvas);
   }
   const fit=()=>{
     cameraHistory3d.remember();pivot=-1;reposition(neighborhoodHome());
@@ -447,21 +447,21 @@ export function mountNeighborhood(root,{onSky}) {
     if(!pointers.size)canvas.dataset.interacting='false';
   });
   listen(canvas,'wheel',event=>{
-    if(free||document.activeElement!==canvas)return;
+    if(free||document.activeElement!==canvas||!isCameraInput(event)||event.shiftKey)return;
     event.preventDefault();
     const scale=event.deltaMode===1?16:event.deltaMode===2?height:1;
     zoomBy(-Math.max(-.4,Math.min(.4,event.deltaY*scale*.001)));
   },{passive:false});
   const arrows={ArrowLeft:[-36,0],ArrowRight:[36,0],ArrowUp:[0,-36],ArrowDown:[0,36]};
   listen(canvas,'keydown',event=>{
-    if(freeInput.onMapKey(event))return;
+    if(!isCameraInput(event)||freeInput.onMapKey(event))return;
     if(free&&!['Home','Escape'].includes(event.key))return;
     if(Object.hasOwn(arrows,event.key)){
       event.preventDefault();setCamera(neighborhoodRotate(camera,...arrows[event.key]));
     }else if(['+','=','-','Home','Escape'].includes(event.key)){
       event.preventDefault();
       if(event.key==='Home')fit();
-      else if(event.key==='Escape'){stopMotion();$('snHome').focus({preventScroll:true});}
+      else if(event.key==='Escape'){stopMotion();focusNavigationTarget($('snHome'));}
       else zoomBy(event.key==='-'?-.25:.25);
     }
   });
@@ -470,7 +470,7 @@ export function mountNeighborhood(root,{onSky}) {
   listen($('snStop'),'click',stopMotion);
   listen($('snBack'),'click',()=>{
     cameraHistory3d.back();
-    if($('snBack').disabled)canvas.focus({preventScroll:true});
+    if($('snBack').disabled)focusNavigationTarget(canvas);
   });
   listen($('snFreeSpeed'),'input',()=>{freeLevel=Number($('snFreeSpeed').value);cameraControls();});
   listen(canvas,'blur',stopMotion);listen(window,'blur',stopMotion);

@@ -25,7 +25,7 @@ import {smallBodyCopy,groupNames,beltNames,smallBodies,smallBodyById,SMALL_MIN,S
 
 import {orbitToFree,freeToOrbit,aimFree,moveFree,freeNear,freeSpeed} from './free-camera.mjs';
 import {bindFreeControls,freeControlsMarkup,freeCopy} from './free-camera-controls.mjs';
-import {cameraHistory,navigationButton,navigationCopy,separation} from './navigation.mjs';
+import {cameraHistory,focusNavigationTarget,isCameraInput,navigationButton,navigationCopy,separation} from './navigation.mjs';
 
 import {sampleVector} from './encounter-model.mjs';
 import {loadEncounter,loadForecast,extendVoyager,ENCOUNTER,FORECAST} from './our-home-data.mjs';
@@ -552,7 +552,7 @@ export function mountSolar(root) {
       if(beyond)beyond.fitted=false;
     }
     localize();
-    canvas.focus({preventScroll:true});
+    focusNavigationTarget(canvas);
   }
   function resetFreeToOrbitPose(){
     if(free)free=orbitToFree(space,distance());
@@ -856,7 +856,7 @@ export function mountSolar(root) {
   function displayedVector(vector) {
     return galactic ? flightDisplayPoint(galacticPosition(day,vector),day,galactic.schematic) : vector;
   }
-  function center(approach=false) {
+  function center({approach=false}={}) {
     const vector=selectedBody()?.vector;
     if (!vector) return;
     if (galactic) {
@@ -888,7 +888,7 @@ export function mountSolar(root) {
       if(!selectedBody())return;
       cameraHistory3d.remember();
       setFollow(false);
-      center(true);
+      center({approach:true});
     }else center();
   }
 
@@ -1570,7 +1570,7 @@ export function mountSolar(root) {
   listen($('solOrbit'),'click',()=>{if(free)toggleFree();});
   listen($('solBack'),'click',()=>{
     cameraHistory3d.back();
-    if($('solBack').disabled)canvas.focus({preventScroll:true});
+    if($('solBack').disabled)focusNavigationTarget(canvas);
   });
   listen($('solStop'),'click',stopCamera);
   listen(window,'blur',cancelSpace);
@@ -1592,7 +1592,7 @@ export function mountSolar(root) {
     } else if(view==='3d'){space={...spaceCamera(),zoom:1.2};markPose('angle');invalidate();}
     else setCamera({...fit(),zoom:1.2});
   });
-  listen($('solCenter'),'click',center);
+  listen($('solCenter'),'click',()=>center());
   function stopCamera(){
     cancelSpace();
     if(navigationPilot()&&follow)setFollow(false);
@@ -1649,21 +1649,21 @@ export function mountSolar(root) {
     if(!spacePointers.size)canvas.dataset.interacting='false';
   });
   listen(canvas,'wheel',event=>{
-    if(view!=='3d'||document.activeElement!==canvas)return;
-    if(free)return;
+    if(view!=='3d'||free||document.activeElement!==canvas||!isCameraInput(event)||event.shiftKey)return;
     event.preventDefault();
     setSpace(zoomSpace(space,-Math.max(-.4,Math.min(.4,event.deltaY*.001))));
     invalidate();
   },{passive:false});
   listen(canvas,'keydown',event=>{
-    if(view!=='3d')return;
+    if(view!=='3d'||!isCameraInput(event))return;
     if(freeInput.onMapKey(event))return;
+    if(free&&!['Home','Escape'].includes(event.key))return;
     const arrows={ArrowLeft:[-25,0],ArrowRight:[25,0],ArrowUp:[0,25],ArrowDown:[0,-25]};
     if(Object.hasOwn(arrows,event.key)){event.preventDefault();setSpace(rotateSpace(space,...arrows[event.key]));markPose(null);invalidate();}
     else if(['+','=','-','Home','Escape'].includes(event.key)){
       event.preventDefault();
       if(event.key==='Home')home();
-      else if(event.key==='Escape'){stopCamera();$('solFit').focus({preventScroll:true});}
+      else if(event.key==='Escape'){stopCamera();focusNavigationTarget($('solFit'));}
       else zoomBy(event.key==='-'?-.25:.25);
     }
   });

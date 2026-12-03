@@ -1,4 +1,4 @@
-import {navigationButton} from './navigation.mjs';
+import {isCameraInput,navigationButton} from './navigation.mjs';
 
 const motionKeys={KeyA:[-1,0,0],KeyD:[1,0,0],KeyQ:[0,-1,0],KeyE:[0,1,0],KeyW:[0,0,1],KeyS:[0,0,-1]};
 // The camera looks opposite its outward basis vector. Keyboard aim follows the screen axes.
@@ -44,7 +44,7 @@ export function bindFreeControls({canvas,controls,listen,enabled,look,move,wake,
     last=null;
   };
   function onMapKey(event){
-    if(!enabled()||event.altKey||event.ctrlKey||event.metaKey)return false;
+    if(!enabled())return false;
     const motion=motionKeys[event.code];
     if(motion){
       event.preventDefault();
@@ -58,7 +58,7 @@ export function bindFreeControls({canvas,controls,listen,enabled,look,move,wake,
     look(angles[0]*scale,angles[1]*scale);return true;
   }
   listen(canvas,'keyup',event=>{
-    if(keys.delete(event.code))event.preventDefault();
+    if(keys.delete(event.code)&&isCameraInput(event))event.preventDefault();
   });
   listen(canvas,'blur',()=>{
     keys.clear();
@@ -66,7 +66,7 @@ export function bindFreeControls({canvas,controls,listen,enabled,look,move,wake,
   });
   listen(controls,'focusout',event=>{if(!controls.contains(event.relatedTarget))release();});
   listen(controls,'keydown',event=>{
-    if(event.key==='Escape'){event.preventDefault();stop();}
+    if(event.key==='Escape'&&isCameraInput(event)){event.preventDefault();stop();}
   });
   listen(controls.querySelector('[data-free-stop]'),'click',stop);
   const speed=controls.querySelector('input[type=range]');

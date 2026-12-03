@@ -225,3 +225,137 @@ test('solar camera commands keep live model time, selection, comparison and brow
     assert.deepEqual(harness.errors,[]);
   }finally{await context.close();}
 });
+
+test('free flight reveals an offscreen keyboard target with bounded scroll at 390 × 640', {timeout:60000},async()=>{
+  const {p,context}=await harness.lab({viewport:{width:390,height:640},isMobile:true,hasTouch:true});
+  try{
+    await chooseLab(p,'explorer','tap');
+    for(const [scene,prefix] of [['solar','sol'],['neighborhood','sn']]){
+      await open(p,scene);
+      const canvas=p.locator('#'+prefix+'Canvas');
+      const free=p.locator('#'+prefix+'Free');
+      const home=p.locator(scene==='solar'?'#solFit':'#snHome');
+      for(const lang of ['de','en']){
+        await p.locator('[data-language='+lang+']').click();
+        await free.evaluate(button=>{
+          button.focus({preventScroll:true});
+          window.scrollBy(0,button.getBoundingClientRect().bottom-(innerHeight-4));
+        });
+        const before=await canvas.evaluate(el=>({top:el.getBoundingClientRect().top,y:scrollY,height:innerHeight}));
+        assert(before.top>=before.height,'begin with the canvas below the viewport');
+        await p.keyboard.press('Enter');
+        assert.equal(await canvas.evaluate(el=>document.activeElement===el),true);
+        const after=await canvas.evaluate(el=>{
+          const rect=el.getBoundingClientRect();
+          return {visible:Math.min(innerHeight,rect.bottom)-Math.max(0,rect.top),y:scrollY};
+        });
+        assert(after.visible>=120,'expose enough map to start using it');
+        assert(after.y-before.y<=before.top-before.height+140,'reveal only the needed part of the map');
+        const freePose=(await state(p,scene)).free;
+        await p.keyboard.down('w');
+        try{
+          await p.waitForFunction(({scene,start})=>{
+            return entrolabExplorer.inspect()[scene].free.position.some((value,i)=>value!==start[i]);
+          },{scene,start:freePose.position},{timeout:2000});
+          await p.keyboard.press('Escape');
+          assert.equal(await home.evaluate(el=>document.activeElement===el),true);
+          const frozen=(await state(p,scene)).free.position;
+          // Restore canvas focus while the W key is still held. Its repeat must not resume flight.
+          await canvas.focus();
+          await p.keyboard.down('w');
+          await p.waitForTimeout(100);
+          assert.deepEqual((await state(p,scene)).free.position,frozen);
+        }finally{await p.keyboard.up('w');}
+
+        // Check a separate case with the map already entirely visible.
+        await canvas.scrollIntoViewIfNeeded();
+        await free.evaluate(button=>button.focus({preventScroll:true}));
+        const mapTop=()=>canvas.evaluate(el=>el.getBoundingClientRect().top);
+        const top=await mapTop();
+        await p.keyboard.press('Space');
+        assert.equal((await state(p,scene)).free,null);
+        assert(Math.abs(await mapTop()-top)<=1,'a visible camera stays in place through native scroll anchoring');
+      }
+    }
+    assert.deepEqual(harness.errors,[]);
+  }finally{await context.close();}
+});
+
+test('modified browser keys and wheel stay outside the 3D camera controls in both modes', {timeout:60000},async()=>{
+  const {p,context}=await harness.lab({viewport:{width:1440,height:1050}});
+  try{
+    await chooseLab(p,'explorer');
+    for(const [scene,prefix] of [['solar','sol'],['neighborhood','sn']]){
+      const canvas=await open(p,scene);
+      for(const mode of ['orbit','free']){
+        if(mode==='free')await p.locator('#'+prefix+'Free').click();
+        await canvas.focus();
+        if(mode==='free'){
+          const start=(await state(p,scene)).free.position;
+          await p.keyboard.down('w');
+          try{
+            await p.waitForFunction(({scene,start})=>{
+              return entrolabExplorer.inspect()[scene].free.position.some((value,i)=>value!==start[i]);
+            },{scene,start});
+          }finally{await p.keyboard.up('w');}
+        }else await p.keyboard.press('ArrowRight');
+        await settle(p,scene);
+        const before=await state(p,scene);
+        await p.evaluate(id=>{
+          window.cameraKeyEvents=[];
+          document.addEventListener('keydown',event=>{
+            if(event.target.id!==id||(!event.altKey&&!event.ctrlKey&&!event.metaKey))return;
+            if(['Alt','Control','Meta'].includes(event.key))return;
+            window.cameraKeyEvents.push({key:event.key,handled:event.defaultPrevented});
+            // Keep the harness on the page after observing whether the camera handled the browser shortcut.
+            event.preventDefault();
+          },{signal:(window.cameraKeyAudit=new AbortController()).signal});
+        },prefix+'Canvas');
+        try{
+          for(const shortcut of ['Alt+ArrowLeft','Control+Home','Meta+ArrowUp','Control+Equal']){
+            await p.keyboard.press(shortcut);
+          }
+          assert.deepEqual(await p.evaluate(()=>window.cameraKeyEvents),[
+            {key:'ArrowLeft',handled:false},{key:'Home',handled:false},
+            {key:'ArrowUp',handled:false},{key:'=',handled:false},
+          ]);
+        }finally{await p.evaluate(()=>window.cameraKeyAudit.abort());}
+        assert.equal(await canvas.evaluate(el=>el.dispatchEvent(new WheelEvent('wheel',{
+          deltaY:-120,ctrlKey:true,bubbles:true,cancelable:true,
+        }))),true);
+        await settle(p,scene);
+        const after=await state(p,scene);
+        assert.deepEqual(after.free,before.free);
+        assert.deepEqual(snapshot(after,scene),snapshot(before,scene));
+      }
+    }
+    assert.deepEqual(harness.errors,[]);
+  }finally{await context.close();}
+});
+
+test('centering in Galactic motion preserves zoom while pilot Go to object approaches its target',async()=>{
+  const {p,context}=await harness.lab({viewport:{width:1440,height:1050}});
+  try{
+    await chooseLab(p,'explorer');
+    const canvas=await open(p,'solar');
+    await p.locator('#solGalactic').click();
+    await selectTarget(p,'solar');
+    await p.locator('#solZoom').fill('0.4');
+    const before=await state(p,'solar');
+    await p.locator('#solCenter').click();
+    const centered=await state(p,'solar');
+    assert.equal(centered.space.zoom,before.space.zoom);
+    assert.notDeepEqual(centered.space.focus,before.space.focus);
+    assert.equal(centered.day,before.day);
+
+    await p.locator('#solHelio').click();
+    await selectTarget(p,'solar');
+    await canvas.scrollIntoViewIfNeeded();
+    const pilot=await state(p,'solar');
+    await p.locator('#solJump').click();
+    const approached=await state(p,'solar');
+    assert(approached.space.zoom>pilot.space.zoom);
+    assert.equal(approached.day,pilot.day);
+    assert.deepEqual(harness.errors,[]);
+  }finally{await context.close();}
+});
