@@ -18,7 +18,7 @@ export function neighborhoodFocus(camera, position) {
   if (position.length !== 3 || !Array.from(position).every(Number.isFinite)) throw new RangeError('Invalid neighborhood focus');
   return {...camera, focus:Array.from(position), zoom:Math.max(.55, camera.zoom)};
 }
-export function neighborhoodProjector(camera, width, height, free=null) {
+export function neighborhoodProjector(camera, width, height, free=null, distance=neighborhoodFitDistance(width,height)) {
   if (![width,height,camera.yaw,camera.pitch,camera.zoom,...camera.focus].every(Number.isFinite) ||
       width<=0 || height<=0 || camera.focus.length!==3 || camera.zoom<0 || camera.zoom>NEIGHBORHOOD_MAX_ZOOM) {
     throw new RangeError('Invalid neighborhood camera');
@@ -27,8 +27,6 @@ export function neighborhoodProjector(camera, width, height, free=null) {
       ![...free.position,free.depth,free.yaw,free.pitch].every(Number.isFinite))) {
     throw new RangeError('Invalid neighborhood observer');
   }
-  // Fit a bounding sphere in the shorter dimension, including the perspective expansion at its silhouette.
-  const distance = neighborhoodFitDistance(width,height);
   const view = free ? {...free,nearPlane:freeNear(free,NEIGHBORHOOD_FREE_LIMITS)} : camera;
   const project = spaceProjector(view,width,height,distance);
   return {distance:free?.depth??distance/10**camera.zoom, segment:project.segment, project:position=>(
