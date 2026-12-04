@@ -1145,6 +1145,11 @@ export function mountSolar(root) {
     updateClock();updateInspector();invalidate();
   }
 
+  function applyFlightPinch(time) {
+    const pinch=spaceGesture?.pinch?.take(time);
+    if(free&&pinch)free=moveFree(free,[0,0,Math.sign(pinch)],free.depth,Math.abs(pinch));
+  }
+
   function draw(time) {
     raf = null;
     if (!active || !visible || document.hidden) return;
@@ -1158,8 +1163,7 @@ export function mountSolar(root) {
     loadVisibleData();
     const vector = follow ? selectedBody()?.vector : null;
     if(free)freeInput.tick(time);
-    const pinch=spaceGesture?.pinch?.take(time);
-    if(free&&pinch)free=moveFree(free,[0,0,Math.sign(pinch)],free.depth,Math.abs(pinch));
+    applyFlightPinch(time);
     if(!free&&galactic?.followSun) space={...space,focus:sunDisplacement(day)};
     else if(vector) {
       if(view==='3d')space={...space,focus:[...displayedVector(vector)]};
@@ -1665,6 +1669,7 @@ export function mountSolar(root) {
   for(const eventName of ['pointerup','pointercancel','lostpointercapture'])listen(canvas,eventName,event=>{
     if(view!=='3d'||!spacePointers.has(event.pointerId))return;
     if(eventName!=='pointerup'){cancelSpace();return;}
+    applyFlightPinch(event.timeStamp);
     if(!spaceMoved&&spacePointers.size===1){
       const [x,y]=spacePoint(event);
       const hit=[...markers].sort((a,b)=>a.depth-b.depth).find(m=>Math.hypot(m.x-x,m.y-y)<=Math.max(13,m.radius+3));

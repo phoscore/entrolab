@@ -102,8 +102,8 @@ export function touchLook(dx,dy){
   return [dx*gain,dy*gain];
 }
 
-// Consume the newest span once per draw. Two fingers sliding together do
-// not spend the budget on each intermediate position in a touch packet.
+// Consume the newest span on draw or normal release. Two fingers sliding
+// together do not spend the budget on each intermediate position in a touch packet.
 export function flightPinch(span,time){
   let pending=null,credit=.055;
   return {

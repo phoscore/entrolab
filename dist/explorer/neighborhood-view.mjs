@@ -261,12 +261,16 @@ export function mountNeighborhood(root,{onSky}) {
   function invalidate() {
     if(active&&seen&&!document.hidden&&frame===null)frame=requestAnimationFrame(draw);
   }
+  function applyFlightPinch(time) {
+    const pinch=gesture?.pinch?.take(time);
+    if(free&&pinch)free=moveFree(free,[0,0,Math.sign(pinch)],free.depth,Math.abs(pinch),NEIGHBORHOOD_FREE_LIMITS);
+  }
+
   function draw(time) {
     frame=null;
     if(!active||!seen||document.hidden||!ctx)return;
     freeInput.tick(time);
-    const pinch=gesture?.pinch?.take(time);
-    if(free&&pinch)free=moveFree(free,[0,0,Math.sign(pinch)],free.depth,Math.abs(pinch),NEIGHBORHOOD_FREE_LIMITS);
+    applyFlightPinch(time);
     const began=performance.now();
     const drawn=paintNeighborhood(ctx,{width,height,camera,free,orbitDistance:baseDistance(),unit,data,selected,names,connection:$('snConnection').checked,
       labels:{sun:t('sun'),number:n,unit:unitName(),scale:t('scale'),selected:selected>=0?nameAt(selected):'',
@@ -460,6 +464,7 @@ export function mountNeighborhood(root,{onSky}) {
   for(const type of ['pointerup','pointercancel','lostpointercapture'])listen(canvas,type,event=>{
     if(!pointers.has(event.pointerId))return;
     if(type!=='pointerup'){stopMotion();return;}
+    applyFlightPinch(event.timeStamp);
     if(!moved&&pointers.size===1){
       const {left,top}=canvas.getBoundingClientRect(),x=event.clientX-left,y=event.clientY-top;
       if(sunVisible&&Math.hypot(x-origin[0],y-origin[1])<=8){groupRows=[];search.value='';void choose(-1);}
