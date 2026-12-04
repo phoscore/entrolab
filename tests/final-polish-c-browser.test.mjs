@@ -199,6 +199,8 @@ test('Stellar Neighborhood moves in parsecs, retains science state and cleans up
    assert(enter.free.position.every(Number.isFinite));
    await canvas.scrollIntoViewIfNeeded();
    const freeOverview=await sample();
+   const settings=p.locator('#snFreeControls > details');
+   if(!await settings.evaluate(el=>el.open))await settings.locator('summary').click();
    await p.locator('#snFreeSpeed').fill('8');
    if(width===1440){
     await canvas.focus();
