@@ -1,0 +1,9 @@
+# A3.1 · Final Navigation Polish
+
+In beiden Freiflug-Ansichten berechnete A3 die Touch-Rotation vom Startpunkt des Wischens aus. An der Pitch-Grenze bewegte sich der Finger weiter, während die Kamera stehen blieb. Eine kurze Gegenbewegung reichte erst dann zum Umsehen, wenn sie den gesamten Weg jenseits der Grenze aufgeholt hatte.
+
+Der Freiflug verwendet weiterhin die A3-Verstärkung anhand des gesamten Wischwegs. Pro Touch-Ereignis wendet er die Differenz zur vorherigen verstärkten Bewegung auf die aktuelle Kamera an. Die Pitch-Grenzen knapp vor den Polen bleiben erhalten und verwerfen den Überhang. Richtungswechsel wirken dadurch sofort. Ein Wechsel zwischen Ein- und Zweifingergeste setzt die Bezugsposition zurück.
+
+Auf der fokussierten Karte fliegt das Mausrad im Freiflug nach oben vorwärts und nach unten rückwärts. Die Bewegung nutzt die vorhandene räumliche Blickrichtung, das Flugtempo der Szene und die Kameragrenzen. Das Rad akzeptiert Pixel-, Zeilen- und Seitendeltas einschließlich Bruchteilen. 16 Pixel entsprechen einer Zeile, die Kartenhöhe einer Seite. Ein Pixel entspricht 0,002 Sekunden beim eingestellten Flugtempo. Pro Ereignis gilt eine Obergrenze von 0,25 Sekunden. Eine Eingabe verschiebt die Kamera unmittelbar, ohne einen Timer oder eigenen Nachlauf zu starten. Orbit-Zoom und Scrollen außerhalb der fokussierten Karte verwenden ihre bisherigen Pfade.
+
+Die Chromium-Regressionen prüfen beide Piloten auf Deutsch und Englisch, normal eingebettet und im immersiven Viewport-Fallback. Die Touch-Probe fährt beide Pitch-Grenzen an und kehrt innerhalb derselben Geste um. Die Radprobe prüft Translation, Richtung, Zeilen- und Pixelauflösung, Tempo, Modifier, Fokus und Orbit-Zoom. Die Touch-Eingaben und hochauflösenden Radereignisse sind emuliert. Die Abstimmung auf konkrete Smartphones, Trackpads und Betriebssystem-Scrollprofile bleibt Teil der praktischen Abnahme.

@@ -681,3 +681,85 @@ for(const presentation of ['inline','immersive fallback','native fullscreen']){
       }finally{await context.close();}
     });
 }
+
+for(const immersive of [false,true])for(const [key,prefix] of pilotScenes)test(`A3.1 touch reversal and wheel flight in ${key} ${immersive?'immersive':'inline'} in DE and EN`,{timeout:90000},async()=>{
+  const {p,context}=await harness.lab({viewport:{width:390,height:700},isMobile:true,hasTouch:true});
+  try{
+    await chooseLab(p,'explorer','tap');
+    await p.evaluate(()=>Object.defineProperty(document,'fullscreenEnabled',{value:false}));
+    const cdp=await context.newCDPSession(p);
+    for(const lang of ['de','en']){
+      await p.locator('[data-language='+lang+']').click();
+      const canvas=await open(p,key);
+      const control=name=>p.locator('#'+prefix+name);
+      if(immersive)await control('Expand').tap();
+      if(!(await state(p,key)).free)await control('Free').press('Enter');
+      await canvas.scrollIntoViewIfNeeded();
+      await settle(p,key);
+      const pose=async()=>(await state(p,key)).free;
+      const box=await canvas.boundingBox();
+      for(const down of [true,false]){
+        const sign=down?1:-1;
+        for(let i=0;i<40;i++)await canvas.press(down?'ArrowUp':'ArrowDown');
+        const start={id:1,x:box.x+box.width/2,y:box.y+box.height/2-sign*65};
+        const end={...start,y:start.y+sign*125};
+        const touch=(type,touchPoints=[])=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+        await touch('touchStart',[start]);
+        const draws=(await state(p,key)).draws;
+        await touch('touchMove',[end]);
+        await p.waitForFunction(({key,draws})=>entrolabExplorer.inspect()[key].draws>draws,{key,draws});
+        const pole=await pose();
+        assert(pole.pitch*-sign>1.55,'reaches the pitch limit');
+        await touch('touchMove',[{...end,y:end.y-sign*18}]);
+        await p.waitForFunction(({key,pitch})=>entrolabExplorer.inspect()[key].free.pitch!==pitch,{key,pitch:pole.pitch},{timeout:2000});
+        const turned=await pose();
+        assert((turned.pitch-pole.pitch)*sign>.025&&Math.abs(turned.pitch-pole.pitch)<.15,
+          'a small reversal immediately leaves the pitch limit');
+        assert.deepEqual(turned.position,pole.position);
+        assert.equal(turned.yaw,pole.yaw);
+        await touch('touchEnd');
+      }
+      await canvas.focus();
+      const wheel=(deltaY,deltaMode=0,modifiers={})=>canvas.evaluate((el,options)=>
+        !el.dispatchEvent(new WheelEvent('wheel',{...options,cancelable:true,bubbles:true})),{deltaY,deltaMode,...modifiers});
+      const setTempo=value=>control('FreeSpeed').evaluate((el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));},value);
+      await setTempo('0');
+      const start=await pose();
+      for(const key of ['ctrlKey','metaKey','altKey','shiftKey'])
+        assert.equal(await wheel(-1,0,{[key]:true}),false);
+      assert(await p.locator('#'+prefix+'Free').evaluate(el=>
+        el.dispatchEvent(new WheelEvent('wheel',{deltaY:-48,bubbles:true,cancelable:true}))));
+      await canvas.evaluate(el=>el.blur());
+      assert.equal(await wheel(-48),false,'unfocused map leaves scrolling alone');
+      await canvas.focus();
+      assert.deepEqual(await pose(),start);
+      await p.mouse.move(box.x+box.width/2,box.y+box.height/2);
+      await p.mouse.wheel(0,-48);
+      await p.waitForFunction(({key,pos})=>entrolabExplorer.inspect()[key].free.position.some((v,i)=>v!==pos[i]),{key,pos:start.position});
+      const forward=await pose();
+      const axis=[-Math.cos(start.yaw)*Math.cos(start.pitch),-Math.sin(start.yaw)*Math.cos(start.pitch),-Math.sin(start.pitch)];
+      const along=pos=>pos.reduce((sum,v,i)=>sum+(v-start.position[i])*axis[i],0);
+      assert(along(forward.position)>0);
+      assert.deepEqual([forward.depth,forward.yaw,forward.pitch],[start.depth,start.yaw,start.pitch]);
+      assert.equal(await wheel(3,1),true);
+      assert(Math.abs(along((await pose()).position))<1e-10,'48 pixels and three lines cancel');
+      assert.equal(await wheel(-.25),true);
+      const fine=await pose();
+      assert(along(fine.position)>0&&along(fine.position)<along(forward.position)/10);
+      await setTempo('2');
+      assert.equal(await wheel(-.25),true);
+      const faster=await pose();
+      assert(along(faster.position)>along(fine.position)*2);
+      await settle(p,key);
+      await canvas.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+      assert.deepEqual(await pose(),faster);
+      await control('Orbit').press('Enter');
+      await canvas.focus();
+      const orbit=await state(p,key);
+      assert.equal(await wheel(-100),true);
+      assert(snapshot(await state(p,key),key).zoom>snapshot(orbit,key).zoom);
+      if(immersive)await control('Exit').press('Enter');
+    }
+    assert.deepEqual(harness.errors,[]);
+  }finally{await context.close();}
+});
