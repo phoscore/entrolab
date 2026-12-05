@@ -23,10 +23,10 @@ import {loadSmallBodies} from './small-bodies-data.mjs';
 import {smallBodyCopy,groupNames,beltNames,smallBodies,smallBodyById,SMALL_MIN,SMALL_MAX,currentSmallDay,
   rebuildSmallTargets,updateSmallPanel,beltFitPoints,paintBelts,orbitalArc,paintSmallArc,paintSmallMarker} from './small-bodies-view.mjs';
 
-import {orbitToFree,freeToOrbit,aimFree,moveFree,freeNear,freeSpeed} from './free-camera.mjs';
+import {orbitToFree,freeToOrbit,aimFree,aimTouchFree,moveFree,freeNear,freeSpeed} from './free-camera.mjs';
 import {bindFreeControls,freeControlsMarkup,freeCopy} from './free-camera-controls.mjs';
 import {cameraHistory,focusNavigationTarget,isCameraInput,navigationButton,navigationCopy,separation} from './navigation.mjs';
-import {bindImmersive,flightPinch,immersiveCopy,immersiveMarkup,touchLook,wheelFlightSeconds} from './immersive-navigation.mjs';
+import {bindImmersive,flightPinch,immersiveCopy,immersiveMarkup,wheelFlightSeconds} from './immersive-navigation.mjs';
 
 import {sampleVector} from './encounter-model.mjs';
 import {loadEncounter,loadForecast,extendVoyager,ENCOUNTER,FORECAST} from './our-home-data.mjs';
@@ -1659,8 +1659,13 @@ export function mountSolar(root) {
         spaceGesture.pinch.update(span);invalidate();
         return;
       }
-      const {yaw,pitch}=aimFree(spaceGesture.touch?free:spaceGesture.camera,...(spaceGesture.touch?touchLook(spaceGesture,dx,-dy):[dx,-dy]));
-      free={...free,yaw,pitch};invalidate();return;
+      if(spaceGesture.touch)free=aimTouchFree(free,spaceGesture,dx,-dy);
+      else{
+        const {yaw,pitch}=aimFree(spaceGesture.camera,dx,-dy);
+        free={...free,yaw,pitch};
+      }
+      invalidate();
+      return;
     }
     setSpace(points.length===2?zoomSpace(spaceGesture.camera,Math.log10(Math.max(1,Math.hypot(points[0][0]-points[1][0],points[0][1]-points[1][1]))/Math.max(1,spaceGesture.span))):
       rotateSpace(spaceGesture.camera,dx,-dy));

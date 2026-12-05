@@ -96,16 +96,6 @@ export function bindImmersive({stage,enter,exit,tools,drawer,controls,listen,all
   }};
 }
 
-// Keep A3's displacement-based gain, but apply only the change since
-// the last sample so the pitch clamp never stores overshoot.
-export function touchLook(gesture,dx,dy){
-  const gain=.38+.38*Math.min(1,Math.hypot(dx,dy)/160);
-  const x=dx*gain,y=dy*gain;
-  const [previousX,previousY]=gesture.lookOffset??[0,0];
-  gesture.lookOffset=[x,y];
-  return [x-previousX,y-previousY];
-}
-
 export function wheelFlightSeconds(event,height){
   // Normalize pixel, line and page input, limiting one event's travel.
   const scale=event.deltaMode===1?16:event.deltaMode===2?height:1;

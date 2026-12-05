@@ -6,10 +6,10 @@ import {NEIGHBORHOOD_EPOCH,NEIGHBORHOOD_RADIUS,NEIGHBORHOOD_MAX_G,PC_TO_LY,neigh
 import {paintNeighborhood} from './neighborhood-paint.mjs';
 import {distanceDisplay,neighborhoodDirection,neighborhoodFocus,neighborhoodHit,neighborhoodHome,
   neighborhoodRotate,neighborhoodZoom,neighborhoodFitDistance,NEIGHBORHOOD_FREE_LIMITS,NEIGHBORHOOD_MAX_ZOOM} from './neighborhood-space.mjs';
-import {aimFree,freeSpeed,freeToOrbit,moveFree,orbitToFree} from './free-camera.mjs';
+import {aimFree,aimTouchFree,freeSpeed,freeToOrbit,moveFree,orbitToFree} from './free-camera.mjs';
 import {bindFreeControls,freeControlsMarkup,freeCopy} from './free-camera-controls.mjs';
 import {cameraHistory,focusNavigationTarget,isCameraInput,navigationButton,navigationCopy,separation} from './navigation.mjs';
-import {bindImmersive,flightPinch,immersiveCopy,immersiveMarkup,touchLook,wheelFlightSeconds} from './immersive-navigation.mjs';
+import {bindImmersive,flightPinch,immersiveCopy,immersiveMarkup,wheelFlightSeconds} from './immersive-navigation.mjs';
 const valueOf=(el,value)=>{if(el.textContent!==value)el.textContent=value;};
 const formatter=['de-DE','en-GB'].map(locale=>new Intl.NumberFormat(locale,{maximumSignificantDigits:8}));
 const copy={
@@ -449,8 +449,8 @@ export function mountNeighborhood(root,{onSky}) {
       const dx=a[0]-gesture.point[0],dy=gesture.point[1]-a[1];
       moved ||= Math.hypot(dx,dy)>4;
       if(moved&&gesture.touch){
-        const {yaw,pitch}=aimFree(free,...touchLook(gesture,dx,dy));
-        free={...free,yaw,pitch};invalidate();
+        free=aimTouchFree(free,gesture,dx,dy);
+        invalidate();
       }else if(moved)look(a[0]-previous[0],previous[1]-a[1]);
     }else if(b){
       const separation=Math.hypot(a[0]-b[0],a[1]-b[1]);
