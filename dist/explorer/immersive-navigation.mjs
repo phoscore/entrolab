@@ -96,10 +96,10 @@ export function bindImmersive({stage,enter,exit,tools,drawer,controls,listen,all
   }};
 }
 
-// CSS-pixel deltas keep touch gain independent of DPR, frame rate and flight pace.
-export function touchLook(dx,dy){
-  const gain=.38+.38*Math.min(1,Math.hypot(dx,dy)/160);
-  return [dx*gain,dy*gain];
+export function wheelFlightSeconds(event,height){
+  // Normalize pixel, line and page input, limiting one event's travel.
+  const scale=event.deltaMode===1?16:event.deltaMode===2?height:1;
+  return Math.max(-.25,Math.min(.25,-event.deltaY*scale*.002));
 }
 
 // Consume the newest span on draw or normal release. Two fingers sliding

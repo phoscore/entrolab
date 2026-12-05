@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {spaceCamera,spaceBasis,spaceProjector} from '../dist/explorer/solar-space.mjs';
-import {orbitToFree,freeToOrbit,aimFree,moveFree,freeNear,freeSpeed} from '../dist/explorer/free-camera.mjs';
+import {orbitToFree,freeToOrbit,aimFree,aimTouchFree,moveFree,freeNear,freeSpeed} from '../dist/explorer/free-camera.mjs';
 import {sampleVector,closestApproach} from '../dist/explorer/encounter-model.mjs';
 import {ENCOUNTER,FORECAST,extendVoyager} from '../dist/explorer/our-home-data.mjs';
 import {decodeVoyager,RELEASE,END} from '../dist/explorer/voyager-data.mjs';
@@ -33,6 +33,52 @@ test('the free camera moves on three orthogonal axes and look input leaves posit
   one.position.forEach((x,i)=>near(x,many.position[i]));
   near(Math.hypot(...one.position.map((v,i)=>v-start.position[i])),12);
   assert(freeSpeed(start,-8)<freeSpeed(start,0)&&freeSpeed(start,0)<freeSpeed(start,8));
+});
+
+test('touch look keeps each axis response independent of the other axis and pointer sampling',()=>{
+  const start={...orbitToFree(spaceCamera(),85),yaw:0,pitch:0};
+  const look=points=>{
+    const gesture={};
+    return points.reduce((camera,[x,y])=>aimTouchFree(camera,gesture,x,y),start);
+  };
+  const horizontal=look([[185,0]]),vertical=look([[0,-72]]);
+  near(horizontal.yaw,185*.76*.007);
+  near(vertical.pitch,-72*(.38+.38*72/160)*.007);
+  near(look([[6,0]]).yaw,6*(.38+.38*6/160)*.007);
+  const diagonal=look([[185,-72]]);
+  for(const sample of [diagonal,look([[10,-4],[60,-18],[125,-48],[185,-72]]),look([[185,0],[185,-72]])]){
+    near(sample.yaw,horizontal.yaw);
+    near(sample.pitch,vertical.pitch);
+    assert.deepEqual(sample.position,start.position);
+    assert.equal(sample.depth,start.depth);
+  }
+  const returned=look([[185,-72],[185,0],[0,0]]);
+  near(returned.yaw,start.yaw);
+  near(returned.pitch,start.pitch);
+});
+
+test('touch pitch reverses with the same fine step after any discarded travel at either limit',()=>{
+  const start=orbitToFree(spaceCamera(),85);
+  for(const sign of [-1,1]){
+    const pole=aimFree(start,0,sign*1000);
+    const step=3*(.38+.38*3/160)*.007;
+    for(const outward of [[25],[10,40,130],[50,250,800]]){
+      const gesture={};
+      let pose=pole;
+      for(const y of outward){
+        pose=aimTouchFree(pose,gesture,0,sign*y);
+        assert.equal(pose.pitch,pole.pitch);
+      }
+      for(const y of [outward.at(-1),outward.at(-1)+12]){
+        pose=aimTouchFree(pose,gesture,40,sign*y);
+        assert.equal(pose.pitch,pole.pitch);
+        const turned=aimTouchFree(pose,gesture,40,sign*(y-3));
+        near(turned.pitch,pole.pitch-sign*step);
+        assert.equal(turned.yaw,pose.yaw);
+        pose=turned;
+      }
+    }
+  }
 });
 
 test('transition preserves perspective, floating point world positions and bounded clipping',()=>{

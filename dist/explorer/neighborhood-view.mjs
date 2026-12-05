@@ -6,10 +6,10 @@ import {NEIGHBORHOOD_EPOCH,NEIGHBORHOOD_RADIUS,NEIGHBORHOOD_MAX_G,PC_TO_LY,neigh
 import {paintNeighborhood} from './neighborhood-paint.mjs';
 import {distanceDisplay,neighborhoodDirection,neighborhoodFocus,neighborhoodHit,neighborhoodHome,
   neighborhoodRotate,neighborhoodZoom,neighborhoodFitDistance,NEIGHBORHOOD_FREE_LIMITS,NEIGHBORHOOD_MAX_ZOOM} from './neighborhood-space.mjs';
-import {aimFree,freeSpeed,freeToOrbit,moveFree,orbitToFree} from './free-camera.mjs';
+import {aimFree,aimTouchFree,freeSpeed,freeToOrbit,moveFree,orbitToFree} from './free-camera.mjs';
 import {bindFreeControls,freeControlsMarkup,freeCopy} from './free-camera-controls.mjs';
 import {cameraHistory,focusNavigationTarget,isCameraInput,navigationButton,navigationCopy,separation} from './navigation.mjs';
-import {bindImmersive,flightPinch,immersiveCopy,immersiveMarkup,touchLook} from './immersive-navigation.mjs';
+import {bindImmersive,flightPinch,immersiveCopy,immersiveMarkup,wheelFlightSeconds} from './immersive-navigation.mjs';
 const valueOf=(el,value)=>{if(el.textContent!==value)el.textContent=value;};
 const formatter=['de-DE','en-GB'].map(locale=>new Intl.NumberFormat(locale,{maximumSignificantDigits:8}));
 const copy={
@@ -411,7 +411,7 @@ export function mountNeighborhood(root,{onSky}) {
   function resetOrbit(time,touch=false){
     const [a,b]=pointers.values();
     const span=b?Math.hypot(a[0]-b[0],a[1]-b[1]):0;
-    gesture=a?{camera,point:a,separation:span,touch,free,pinch:b&&free?flightPinch(span,time):null}:null;
+    gesture=a?{camera,point:a,separation:span,touch,pinch:b&&free?flightPinch(span,time):null}:null;
   }
   function cancelOrbit(){
     const captured=[...pointers.keys()];
@@ -449,8 +449,8 @@ export function mountNeighborhood(root,{onSky}) {
       const dx=a[0]-gesture.point[0],dy=gesture.point[1]-a[1];
       moved ||= Math.hypot(dx,dy)>4;
       if(moved&&gesture.touch){
-        const {yaw,pitch}=aimFree(gesture.free,...touchLook(dx,dy));
-        free={...free,yaw,pitch};invalidate();
+        free=aimTouchFree(free,gesture,dx,dy);
+        invalidate();
       }else if(moved)look(a[0]-previous[0],previous[1]-a[1]);
     }else if(b){
       const separation=Math.hypot(a[0]-b[0],a[1]-b[1]);
@@ -477,7 +477,15 @@ export function mountNeighborhood(root,{onSky}) {
     if(!pointers.size)canvas.dataset.interacting='false';
   });
   listen(canvas,'wheel',event=>{
-    if(free||document.activeElement!==canvas||!isCameraInput(event)||event.shiftKey)return;
+    if(document.activeElement!==canvas||!isCameraInput(event)||event.shiftKey)return;
+    if(free){
+      const seconds=wheelFlightSeconds(event,height);
+      if(!seconds||!Number.isFinite(seconds)||!event.cancelable)return;
+      event.preventDefault();
+      free=moveFree(free,[0,0,Math.sign(seconds)],speed(),Math.abs(seconds),NEIGHBORHOOD_FREE_LIMITS);
+      invalidate();
+      return;
+    }
     event.preventDefault();
     const scale=event.deltaMode===1?16:event.deltaMode===2?height:1;
     zoomBy(-Math.max(-.4,Math.min(.4,event.deltaY*scale*.001)));

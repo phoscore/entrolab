@@ -12,7 +12,7 @@ export const freeCopy={
   freeForward:['Vorwärts','Forward'],freeBack:['Rückwärts','Back'],
   freeHelp:['Zum Umsehen die Karte ziehen. Eine Richtung gedrückt halten, um zu fliegen. Bei Kartenfokus: Pfeiltasten zum Umsehen (mit Umschalt feiner), WASD und Q/E zum Fliegen, Esc zum Stoppen.','Drag the map to look around. Hold a direction to fly. With the map focused, use arrows to look (hold Shift for finer steps), WASD and Q/E to fly, and Esc to stop.'],
   freeControls:['Flugsteuerung','Flight controls'],
-  freePilotHelp:['Mit einem Finger umsehen. Zwei Finger auseinanderziehen zum Vorwärtsfliegen, zusammenziehen zum Rückwärtsfliegen. Richtungstasten unter „Flugsteuerung“ gedrückt halten. Bei Kartenfokus: Pfeiltasten zum Umsehen (mit Umschalt feiner), WASD und Q/E zum Fliegen, Esc zum Stoppen.','Drag with one finger to look around. Spread two fingers to move forward or pinch to move back. Hold a direction under “Flight controls”. With the map focused, use arrows to look (hold Shift for finer steps), WASD and Q/E to fly, and Esc to stop.'],
+  freePilotHelp:['Mit einem Finger umsehen. Zwei Finger auseinanderziehen zum Vorwärtsfliegen, zusammenziehen zum Rückwärtsfliegen. Richtungstasten unter „Flugsteuerung“ gedrückt halten. Bei Kartenfokus: Mausrad vor/zurück zum Fliegen, Pfeiltasten zum Umsehen (mit Umschalt feiner), WASD und Q/E zum Fliegen, Esc zum Stoppen.','Drag with one finger to look around. Spread two fingers to move forward or pinch to move back. Hold a direction under “Flight controls”. With the map focused, scroll up or down to fly forward or back, use arrows to look (hold Shift for finer steps), WASD and Q/E to fly, and Esc to stop.'],
 };
 
 export function freeControlsMarkup(prefix,localize){
