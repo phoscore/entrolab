@@ -206,6 +206,7 @@ test('native touch look and held directions at 390 and 320 CSS pixels',async()=>
       await dispatch('touchEnd',[]);
       assert.notEqual((await get(p)).free.yaw,a.yaw);
       assert.deepEqual((await get(p)).free.position,a.position);
+      await click(p,'#solFreeControls summary');
       for(const code of ['KeyW','KeyS','KeyD','KeyE']){
         const button=p.locator(`[data-free-direction=${code}]`);
         await button.scrollIntoViewIfNeeded();

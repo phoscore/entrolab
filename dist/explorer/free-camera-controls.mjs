@@ -11,11 +11,14 @@ export const freeCopy={
   freeUp:['Aufwärts','Up'],freeDown:['Abwärts','Down'],
   freeForward:['Vorwärts','Forward'],freeBack:['Rückwärts','Back'],
   freeHelp:['Zum Umsehen die Karte ziehen. Eine Richtung gedrückt halten, um zu fliegen. Bei Kartenfokus: Pfeiltasten zum Umsehen (mit Umschalt feiner), WASD und Q/E zum Fliegen, Esc zum Stoppen.','Drag the map to look around. Hold a direction to fly. With the map focused, use arrows to look (hold Shift for finer steps), WASD and Q/E to fly, and Esc to stop.'],
-  freeControls:['Freie Kamerasteuerung','Free camera controls'],
+  freeControls:['Flugsteuerung','Flight controls'],
+  freePilotHelp:['Mit einem Finger umsehen. Zwei Finger auseinanderziehen zum Vorwärtsfliegen, zusammenziehen zum Rückwärtsfliegen. Richtungstasten unter „Flugsteuerung“ gedrückt halten. Bei Kartenfokus: Pfeiltasten zum Umsehen (mit Umschalt feiner), WASD und Q/E zum Fliegen, Esc zum Stoppen.','Drag with one finger to look around. Spread two fingers to move forward or pinch to move back. Hold a direction under “Flight controls”. With the map focused, use arrows to look (hold Shift for finer steps), WASD and Q/E to fly, and Esc to stop.'],
 };
 
 export function freeControlsMarkup(prefix,localize){
   return `<section class="ex-free" id="${prefix}FreeControls" hidden>
+    <details class="ex-flight-settings"${matchMedia('(max-width:760px), (pointer:coarse)').matches?'':' open'}>
+    <summary ${localize}="freeControls"></summary>
     <div class="ex-free-speed">
       <label for="${prefix}FreeSpeed" ${localize}="freeSpeed"></label>
       <input id="${prefix}FreeSpeed" type="range" min="-8" max="8" step=".25" value="0">
@@ -28,8 +31,8 @@ export function freeControlsMarkup(prefix,localize){
     <div class="ex-free-axis">
       ${[['KeyA','freeLeft'],['KeyW','freeForward'],['KeyD','freeRight'],['KeyQ','freeDown'],['KeyS','freeBack'],['KeyE','freeUp']]
         .map(([code,key])=>`<button type="button" data-free-direction="${code}" ${localize}="${key}"></button>`).join('')}
-      <button type="button" ${localize}="navStop" data-free-stop></button>
     </div>
+    </details>
   </section>`;
 }
 
@@ -68,7 +71,8 @@ export function bindFreeControls({canvas,controls,listen,enabled,look,move,wake,
   listen(controls,'keydown',event=>{
     if(event.key==='Escape'&&isCameraInput(event)){event.preventDefault();stop();}
   });
-  listen(controls.querySelector('[data-free-stop]'),'click',stop);
+  const settings=controls.querySelector('details');
+  listen(settings,'toggle',()=>{if(!settings.open)release();});
   const speed=controls.querySelector('input[type=range]');
   for(const button of controls.querySelectorAll('[data-free-step]'))listen(button,'click',()=>{
     const before=speed.value;

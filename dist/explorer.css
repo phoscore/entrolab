@@ -452,17 +452,134 @@
 #explorer .sn-targets .ex-list:empty { display: none; }
 #explorer .ex-free-fine { display: flex; gap: .35rem; }
 #explorer .ex-free-fine button { min-height: 36px; font-size: .76rem; }
-#explorer .ex-free-axis { grid-template-columns: repeat(7,minmax(0,1fr)); }
-#explorer .ex-free-axis [data-free-stop] { border-color: #9c8373; }
 @media(max-width:760px){
   #explorer .ex-camera-nav, #explorer .sn-targets { padding-inline: .6rem; }
   #explorer .ex-camera-actions button, #explorer .ex-free-fine button { min-height: 44px; }
   #explorer .ex-camera-actions { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); }
-  #explorer .ex-camera-actions button { grid-column: span 2; }
-  #explorer .ex-camera-actions button[aria-pressed] { grid-column: span 3; }
+  #explorer .ex-camera-actions > button,
+  #explorer .ex-camera-secondary button { grid-column: span 2; }
+  #explorer .ex-camera-actions > button[aria-pressed] { grid-column: span 3; }
   #explorer #solNavigation:has(#solOrbit[hidden]) #solFree { grid-column: span 6; }
   #explorer .ex-free-axis { grid-template-columns: repeat(3,minmax(0,1fr)); }
   #explorer .ex-free-axis button { min-height: 44px; }
-  #explorer .ex-free-axis [data-free-stop] { grid-column: 1 / -1; }
   #explorer .ex-free-speed .ex-free-fine { grid-column: 2; grid-row: 3; }
+}
+
+/* A3: keep the canvas and its controls mounted when entering fullscreen. */
+#explorer .ex-camera-secondary { display: contents; }
+#exContent :is(.ex-immersive-tools,.ex-flight-settings) { margin: 0; border: 0; padding: 0; }
+#explorer .ex-camera-actions > button,
+#explorer .ex-immersive-drawer button:not([data-free-direction]),
+#explorer .ex-pilot summary { touch-action: manipulation; }
+#explorer .ex-flight-settings > summary,
+#explorer .ex-immersive-tools > summary {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: .82rem;
+}
+#explorer .ex-flight-settings > summary::before,
+#explorer .ex-immersive-tools > summary::before { content: '▸'; }
+#explorer .ex-flight-settings[open] > summary::before,
+#explorer .ex-immersive-tools[open] > summary::before { content: '▾'; }
+#explorer .ex-free-axis { grid-template-columns: repeat(6,minmax(0,1fr)); }
+#explorer .ex-pilot .ex-camera-actions button[id$="Expand"] { margin-inline-start: auto; }
+#explorer .ex-immersive-dialog {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  overflow: hidden;
+  color: #e4f5f3;
+  background: #07121f;
+}
+html:has(.ex-immersive-dialog[open]) { overflow: hidden; }
+#explorer .ex-pilot[data-immersive] {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: #07121f;
+  isolation: isolate;
+}
+#explorer .ex-pilot[data-immersive] .ex-camera-nav { position: relative; z-index: 2; flex: 0 0 auto; padding: 0; }
+#explorer .ex-pilot[data-immersive] .ex-camera-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: .2rem .35rem;
+  gap: .25rem;
+}
+#explorer .ex-pilot[data-immersive] .ex-camera-actions button,
+#explorer .ex-immersive-tools > summary { min-height: 44px; padding: .25rem .4rem; }
+#explorer .ex-pilot[data-immersive] .ex-camera-actions button[id$="Exit"] { margin-inline-start: auto; }
+#explorer .ex-immersive-tools > summary {
+  border-radius: 6px;
+  color: #e4f5f3;
+  background: #1b3842;
+}
+#explorer .ex-immersive-drawer {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 100%;
+  inset-inline-end: .35rem;
+  width: min(28rem, calc(100% - .7rem));
+  max-height: 56dvh;
+  box-sizing: border-box;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #102430;
+  border: 1px solid #53727b;
+  border-radius: 8px;
+  box-shadow: 0 8px 26px #050c17bd;
+}
+#explorer .ex-immersive-drawer > p { padding: .35rem .65rem; margin: 0; }
+#explorer .ex-immersive-drawer .ex-camera-secondary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  padding: .5rem;
+}
+#explorer .ex-immersive-drawer button,
+#explorer .ex-immersive-drawer select { min-height: 44px; }
+#explorer .ex-immersive-drawer .ex-free-axis { grid-template-columns: repeat(3,minmax(0,1fr)); }
+#explorer .ex-immersive-drawer .ex-solar-quick {
+  grid-template-columns: minmax(0,1fr) auto;
+  padding: .5rem;
+  gap: .35rem;
+}
+#explorer .ex-immersive-drawer label { margin: 0; }
+#explorer .ex-immersive-drawer label:has(#solReference),
+#explorer .ex-pilot[data-immersive]:has(#solFree[aria-pressed=true]) #solFollow { display: none; }
+#explorer .ex-pilot[data-immersive] > .ex-map { flex: 1 1 auto; height: auto; min-height: 0; }
+#explorer .ex-pilot[data-immersive] .ex-camera-distance {
+  position: fixed;
+  inset-inline: max(.55rem,env(safe-area-inset-left)) max(.55rem,env(safe-area-inset-right));
+  bottom: max(.4rem,env(safe-area-inset-bottom));
+  z-index: 1;
+  width: fit-content;
+  max-width: calc(100% - 1.1rem);
+  margin: 0;
+  padding: .2rem .45rem;
+  border-radius: 5px;
+  background: #07121feb;
+  pointer-events: none;
+}
+@media (max-width:760px) {
+  #explorer .ex-free-axis { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  #explorer .ex-pilot .ex-camera-actions button[id$="Expand"] { margin-inline-start: 0; }
+  #explorer .ex-pilot .ex-camera-actions:has(button[id$="Expand"]:not([hidden])) > button { grid-column: span 2; }
 }

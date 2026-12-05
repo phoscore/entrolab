@@ -26,6 +26,7 @@ import {smallBodyCopy,groupNames,beltNames,smallBodies,smallBodyById,SMALL_MIN,S
 import {orbitToFree,freeToOrbit,aimFree,moveFree,freeNear,freeSpeed} from './free-camera.mjs';
 import {bindFreeControls,freeControlsMarkup,freeCopy} from './free-camera-controls.mjs';
 import {cameraHistory,focusNavigationTarget,isCameraInput,navigationButton,navigationCopy,separation} from './navigation.mjs';
+import {bindImmersive,flightPinch,immersiveCopy,immersiveMarkup,touchLook} from './immersive-navigation.mjs';
 
 import {sampleVector} from './encounter-model.mjs';
 import {loadEncounter,loadForecast,extendVoyager,ENCOUNTER,FORECAST} from './our-home-data.mjs';
@@ -36,6 +37,7 @@ const copy = {
   ...voyagerText,
   ...freeCopy,
   ...navigationCopy,
+  ...immersiveCopy,
   voyForecast:['JPL-Prognose öffnen','Open JPL forecast'],
   voyForecastNote:['JPL-Trajektorienprognose · bis 26.11.2027, 00:00 TDB','JPL trajectory forecast · through 26 Nov 2027, 00:00 TDB'],
   apophisEvent:['Vorbeiflug · 13. April 2029','Earth flyby · 13 April 2029'],
@@ -256,18 +258,24 @@ export function mountSolar(root) {
           </ul>
           <p class="ex-small" id="helioMarkerEpoch" data-solar="helioMarkerEpoch"></p>
         </div>
+        <div class="ex-pilot" id="solPilot">
         <div class="ex-camera-nav" role="group" id="solNavigation" hidden>
           <div class="ex-camera-actions">
             ${navigationButton('sol','data-solar','Orbit','aria-pressed="true"')}
             <button type="button" id="solFree" aria-pressed="false" aria-controls="solFreeControls" data-solar="freeMode"></button>
+            ${navigationButton('sol','data-solar','Expand')}
+            ${immersiveMarkup('sol','data-solar')}
+            <div class="ex-camera-secondary" id="solSecondary">
             ${navigationButton('sol','data-solar','Stop')}
             ${navigationButton('sol','data-solar','Back')}
             <span id="solNavFitSlot" class="ex-nav-slot"></span>
+            </div>
           </div>
           <p class="ex-camera-distance" id="solCameraDistance"></p>
         </div>
         <div class="ex-map ex-solar-map"><canvas id="solCanvas" tabindex="0" aria-describedby="solHelp solLimit"></canvas></div>
         ${freeControlsMarkup('sol','data-solar')}
+        </div>
         <div class="ex-map-foot"><span data-solar="model"></span><span id="solScaleNote"></span><strong id="solPairSummary" hidden></strong></div>
         <div class="ex-zoom"><label for="solZoom" data-solar="zoom"></label><input id="solZoom" type="range" min="0" max="${MAX_ZOOM}" step="0.01" value="0"><output id="solZoomValue"></output></div>
         <div class="ex-solar-viewbar ex-flight-controls" role="group" id="solFlightControls" hidden>
@@ -500,8 +508,10 @@ export function mountSolar(root) {
 
   function updateNavigation(){
     const pilot=navigationPilot();
+    immersive.update();
     $('solNavigation').hidden=view!=='3d';
-    for(const id of ['solOrbit','solStop','solBack','solCameraDistance'])$(id).hidden=!pilot;
+    for(const id of ['solOrbit','solBack','solCameraDistance'])$(id).hidden=!pilot;
+    $('solStop').hidden=!pilot&&!free;
     $('solNavigation').setAttribute('aria-label',t('navControls'));
     const fitButton=$('solFit'), slot=$(pilot?'solNavFitSlot':'solFitSlot');
     if(fitButton.parentElement!==slot)slot.append(fitButton);
@@ -845,6 +855,7 @@ export function mountSolar(root) {
     const previousWidth=width,previousHeight=height;
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
+    if(spacePointers.size&&(rect.width!==width||rect.height!==height))cancelSpace();
     width = rect.width; height = rect.height;
     const dpr = Math.min(devicePixelRatio || 1,1.75);
     const w = Math.round(width*dpr), h = Math.round(height*dpr);
@@ -1123,7 +1134,7 @@ export function mountSolar(root) {
     $('solScene3d').textContent=t(beyond?'beyondScene':heliosphere?'helioCaption':voyager?'voyagerScene':
       system?(outerLocal()?'outerScene':'localScene'):galactic?'galacticScene':'scene3d');
     if(outerLocal()&&overview.returnDay!==null)$('solScene3d').textContent+=' '+t('outerFallback');
-    $('solHelp').textContent=t(free?'freeHelp':voyager?'voyagerNav':view==='3d'?'help3d':'help');
+    $('solHelp').textContent=t(free?(navigationPilot()&&!heliosphere?'freePilotHelp':'freeHelp'):voyager?'voyagerNav':view==='3d'?'help3d':'help');
     $('solLimit').textContent=t(beyond?'beyondLimit':voyager?'voyagerLimit':system?(outerLocal()?'outerLimit':'localLimit'):galactic?'galacticLimit':view==='3d'?'limit3d':'limit');
     for(const key of ['scienceNote','earth'])for(const el of root.querySelectorAll('[data-solar="'+key+'"]'))el.hidden=Boolean(voyager);
     $('voyBounds').hidden=!voyager;
@@ -1132,6 +1143,11 @@ export function mountSolar(root) {
     $('solTrails').setAttribute('aria-pressed',String(trails));
     updateSymbolNote();
     updateClock();updateInspector();invalidate();
+  }
+
+  function applyFlightPinch(time) {
+    const pinch=spaceGesture?.pinch?.take(time);
+    if(free&&pinch)free=moveFree(free,[0,0,Math.sign(pinch)],free.depth,Math.abs(pinch));
   }
 
   function draw(time) {
@@ -1147,6 +1163,7 @@ export function mountSolar(root) {
     loadVisibleData();
     const vector = follow ? selectedBody()?.vector : null;
     if(free)freeInput.tick(time);
+    applyFlightPinch(time);
     if(!free&&galactic?.followSun) space={...space,focus:sunDisplacement(day)};
     else if(vector) {
       if(view==='3d')space={...space,focus:[...displayedVector(vector)]};
@@ -1603,21 +1620,28 @@ export function mountSolar(root) {
     spacePointers.clear();spaceGesture=null;canvas.dataset.interacting='false';
     for(const id of captured)if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
   }
+  const immersive=bindImmersive({stage:$('solPilot'),enter:$('solExpand'),exit:$('solExit'),
+    tools:$('solTools'),drawer:$('solDrawer'),controls:[$('solQuick'),$('solSecondary'),$('solZoom').parentElement,$('solFreeControls')],listen,
+    allowed:()=>navigationPilot()&&!heliosphere,cancel:cancelSpace,label:()=>t('navControls')});
   function spacePoint(event){
     const r=canvas.getBoundingClientRect();
     return [event.clientX-r.left,event.clientY-r.top];
   }
-  function resetSpaceGesture(){
+  function resetSpaceGesture(time,touch=false){
     const points=[...spacePointers.values()];
     const mid=points.length===2?[(points[0][0]+points[1][0])/2,(points[0][1]+points[1][1])/2]:points[0];
-    spaceGesture=mid?{point:mid,span:points.length===2?Math.hypot(points[0][0]-points[1][0],points[0][1]-points[1][1]):0,camera:free??space}:null;
+    const span=points.length===2?Math.hypot(points[0][0]-points[1][0],points[0][1]-points[1][1]):0;
+    spaceGesture=mid?{point:mid,span,camera:free??space,touch,pinch:free&&points.length===2?flightPinch(span,time):null}:null;
   }
   listen(canvas,'pointerdown',event=>{
-    if(view!=='3d'||event.button!==0||spacePointers.size>=(free?1:2))return;
+    const twoFingerFlight=navigationPilot()&&!heliosphere&&event.pointerType==='touch';
+    if(view!=='3d'||event.button!==0||spacePointers.size>=(free&&!twoFingerFlight?1:2))return;
     if(event.pointerType!=='touch'||!freeInput.moving())canvas.focus({preventScroll:true});
     canvas.setPointerCapture(event.pointerId);
     spacePointers.set(event.pointerId,spacePoint(event));
-    spaceMoved=spacePointers.size>1;resetSpaceGesture();
+    spaceMoved=spacePointers.size>1;
+    if(free&&spaceMoved)freeInput.release();
+    resetSpaceGesture(event.timeStamp,event.pointerType==='touch'&&navigationPilot()&&!heliosphere);
     canvas.dataset.interacting='true';
   });
   listen(canvas,'pointermove',event=>{
@@ -1630,7 +1654,12 @@ export function mountSolar(root) {
     spaceMoved=true;
     if(!free&&points.length===1)markPose(null);
     if(free){
-      const {yaw,pitch}=aimFree(spaceGesture.camera,dx,-dy);
+      if(spaceGesture.pinch){
+        const span=Math.hypot(points[0][0]-points[1][0],points[0][1]-points[1][1]);
+        spaceGesture.pinch.update(span);invalidate();
+        return;
+      }
+      const {yaw,pitch}=aimFree(spaceGesture.camera,...(spaceGesture.touch?touchLook(dx,-dy):[dx,-dy]));
       free={...free,yaw,pitch};invalidate();return;
     }
     setSpace(points.length===2?zoomSpace(spaceGesture.camera,Math.log10(Math.max(1,Math.hypot(points[0][0]-points[1][0],points[0][1]-points[1][1]))/Math.max(1,spaceGesture.span))):
@@ -1640,12 +1669,13 @@ export function mountSolar(root) {
   for(const eventName of ['pointerup','pointercancel','lostpointercapture'])listen(canvas,eventName,event=>{
     if(view!=='3d'||!spacePointers.has(event.pointerId))return;
     if(eventName!=='pointerup'){cancelSpace();return;}
+    applyFlightPinch(event.timeStamp);
     if(!spaceMoved&&spacePointers.size===1){
       const [x,y]=spacePoint(event);
       const hit=[...markers].sort((a,b)=>a.depth-b.depth).find(m=>Math.hypot(m.x-x,m.y-y)<=Math.max(13,m.radius+3));
       if(hit)select(hit.body.id,false);
     }
-    spacePointers.delete(event.pointerId);resetSpaceGesture();
+    spacePointers.delete(event.pointerId);resetSpaceGesture(event.timeStamp,event.pointerType==='touch'&&navigationPilot()&&!heliosphere);
     if(!spacePointers.size)canvas.dataset.interacting='false';
   });
   listen(canvas,'wheel',event=>{
@@ -1810,7 +1840,7 @@ export function mountSolar(root) {
     setActive(value) {
       if (value === active) return;
       active=value;
-      if (active) {loadVisibleData();resize();} else suspend();
+      if (active) {loadVisibleData();resize();} else {immersive.close(false);suspend();}
     },
     inspect:()=>({active,day,camera:{...camera},view,space:{...space,focus:[...space.focus]},pose,trails,system,
       free:free?{...free,position:[...free.position],level:freeLevel,moving:freeInput.moving()}:null,
@@ -1820,6 +1850,6 @@ export function mountSolar(root) {
       galactic:galactic?{duration:galactic.duration,schematic:galactic.schematic,followSun:galactic.followSun,distance:galactic.distance,
         samples:trails?(galactic.cache?.tracks.reduce((count,{samples})=>count+samples.length,0)??0):0}:null,loadedWorlds:[...ephemerides.keys()],trailPoints:[...trailCache.values()].filter(v=>v.day===day).reduce((n,v)=>n+v.samples.length,0),trailDay:trailCache.get('mercury')?.day??null,selected,reference,follow,pair:comparison(),enlarged,playing:clock!==null,scheduled:raf!==null,draws,drawMs,
       markers:markers.map(({body,x,y,radius,depth})=>({id:body.id,x,y,radius,depth}))}),
-    dispose() {active=false;suspend();abort.abort();unsubscribe();resizeObserver.disconnect();visibilityObserver.disconnect();root.replaceChildren();},
+    dispose() {active=false;immersive.close(false);suspend();abort.abort();unsubscribe();resizeObserver.disconnect();visibilityObserver.disconnect();root.replaceChildren();},
   };
 }

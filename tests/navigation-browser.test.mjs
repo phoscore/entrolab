@@ -91,6 +91,8 @@ for(const width of [1440,390,320])test(`A2 navigation commands, pose continuity 
         assert.ok(after&&Math.hypot(before.x-after.x,before.y-after.y)<=.5);
         assert.equal(await control('Free').getAttribute('aria-pressed'),'true');
         assert.equal(await control('Orbit').getAttribute('aria-pressed'),'false');
+        const settings=control('FreeControls').locator('details');
+        if(!await settings.evaluate(el=>el.open))await settings.locator('summary').click();
         const speed=control('FreeSpeed');
         const level=+(await speed.inputValue());
         await control('Faster').click();
@@ -154,12 +156,14 @@ test('native touch holds, aims and cancels in both scenes, plus focus and view l
       const canvas=await open(p,key);
       await p.locator('#'+prefix+'Free').tap();
       const direction=p.locator('#'+prefix+'FreeControls [data-free-direction=KeyW]');
-      const stop=p.locator('#'+prefix+'FreeControls [data-free-stop]');
+      const stop=p.locator('#'+prefix+'Stop');
+      await p.locator('#'+prefix+'FreeControls summary').tap();
       await direction.scrollIntoViewIfNeeded();
       const thumb={id:1,...point(await direction.boundingBox())};
       const eye={id:2,...point(await canvas.boundingBox())};
       assert(eye.y>0&&eye.y<900&&thumb.y<900);
       const initial=(await state(p,key)).free;
+      assert.ok(initial, key+' Free mode activated');
       const movedFrom=start=>p.waitForFunction(({key,start})=>entrolabExplorer.inspect()[key].free.position.some((value,i)=>value!==start[i]),{key,start});
       await touch('touchStart',[thumb]);
       await movedFrom(initial.position);
@@ -359,3 +363,321 @@ test('centering in Galactic motion preserves zoom while pilot Go to object appro
     assert.deepEqual(harness.errors,[]);
   }finally{await context.close();}
 });
+
+const pilotScenes=[['solar','sol','solFit'],['neighborhood','sn','snHome']];
+const cameraState=(view,key)=>({orbit:snapshot(view,key),free:view.free&&{
+  position:view.free.position,depth:view.free.depth,yaw:view.free.yaw,pitch:view.free.pitch},
+  distance:view.orbitDistance,selected:view.selected,day:view.day,playing:view.playing,follow:view.follow});
+
+for(const [width,height] of [[320,700],[390,640],[1440,900]])test(
+  `A3 immersive fallback preserves both cameras at ${width} × ${height} in DE and EN`,{timeout:90000},async()=>{
+    const mobile=width<500;
+    const {p,context}=await harness.lab({viewport:{width,height},isMobile:mobile,hasTouch:mobile});
+    try{
+      await p.evaluate(()=>Object.defineProperty(HTMLElement.prototype,'requestFullscreen',{configurable:true,value:()=>Promise.reject(new DOMException('Denied','NotAllowedError'))}));
+      await chooseLab(p,'explorer',mobile?'tap':undefined);
+      for(const [key,prefix,home] of pilotScenes){
+        const canvas=await open(p,key);
+        const control=name=>p.locator('#'+prefix+name);
+        const stage=control('Pilot');
+        for(const lang of ['de','en']){
+          await p.locator('[data-language='+lang+']').click();
+          await selectTarget(p,key);
+          await settle(p,key);
+          if(lang==='en')await control('Free').press('Enter');
+          const original=cameraState(await state(p,key),key);
+          await control('Expand').press('Enter');
+          await control('Exit').waitFor();
+          await p.waitForFunction(()=>document.querySelector('.ex-immersive-dialog[open]')&&document.fullscreenElement===null);
+          assert.equal(await control('Exit').getAttribute('id'),await p.evaluate(()=>document.activeElement.id));
+          assert.equal(await control('Exit').textContent(),lang==='de'?'Beenden':'Exit');
+          assert.equal(await control('Back').isVisible(),false);
+          assert.deepEqual(cameraState(await state(p,key),key),original);
+          const box=await canvas.boundingBox();
+          assert.ok(box.width>=width-2&&box.height>=height*.75);
+          const distance=await control('CameraDistance').boundingBox();
+          assert(distance.y>=box.y+box.height*.75,'distance belongs at the bottom of the map');
+          assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+          await stage.screenshot({path:join(harness.output,`a3-immersive-${key}-${lang}-${width}.png`)});
+          await control('Tools').locator(':scope > summary').press('Enter');
+          await p.locator('#'+home).waitFor();
+          assert.equal(await control('Drawer').locator(key==='solar'?'#solTarget':'#snSearch').isVisible(),true);
+          if(lang==='en'){
+            await control('FreeControls').locator('summary').waitFor();
+            if(!await control('FreeControls').locator('details').evaluate(el=>el.open))
+              await control('FreeControls').locator('summary').press('Enter');
+            const left=control('FreeControls').locator('[data-free-direction=KeyA]');
+            const {height:tapHeight,width:tapWidth}=await left.boundingBox();
+            assert.ok(tapHeight>=44&&tapWidth<width/2);
+            const exit=await control('Exit').boundingBox();
+            const drawer=await control('Drawer').boundingBox();
+            assert(drawer.y>=exit.y+exit.height,'the tools never cover the exit');
+            await stage.screenshot({path:join(harness.output,`a3-controls-${key}-${width}.png`)});
+          }
+          if(mobile){
+            await p.setViewportSize({width:height,height:width});
+            await p.waitForFunction(w=>document.querySelector('.ex-pilot[data-immersive]').clientWidth>=w-2,height);
+            const landscape=await canvas.boundingBox();
+            assert.ok(landscape.width>=height-2&&landscape.height>=width*.70);
+            assert.deepEqual(cameraState(await state(p,key),key),original);
+            await stage.screenshot({path:join(harness.output,`a3-landscape-${key}-${lang}-${width}.png`)});
+            await p.setViewportSize({width,height});
+          }
+          if(lang==='de')await canvas.press('Escape');
+          else await control('Exit').press('Enter');
+          assert.equal(await stage.getAttribute('data-immersive'),null);
+          assert.equal(await p.evaluate(()=>document.querySelector('.ex-immersive-dialog[open]')),null);
+          assert.equal(await control('Expand').evaluate(button=>document.activeElement===button),true);
+          assert.deepEqual(cameraState(await state(p,key),key),original);
+          if(lang==='en')await control('Orbit').press('Enter');
+        }
+      }
+      assert.deepEqual(harness.errors,[]);
+    }finally{await context.close();}
+  });
+
+test('A3 native Chromium fullscreen exit and Solar playback retain their state',{timeout:45000},async()=>{
+  const {p,context}=await harness.lab({viewport:{width:1440,height:900},reducedMotion:'no-preference'});
+  try{
+    await chooseLab(p,'explorer');
+    for(const [key,prefix] of pilotScenes){
+      const canvas=await open(p,key);
+      const before=await state(p,key);
+      await p.locator('#'+prefix+'Expand').click();
+      await p.waitForFunction(id=>document.fullscreenElement?.id===id,prefix+'Pilot');
+      assert.deepEqual(cameraState(await state(p,key),key),cameraState(before,key));
+      await p.evaluate(()=>document.exitFullscreen());
+      await p.waitForFunction(()=>!document.querySelector('.ex-immersive-dialog[open]'));
+      assert.deepEqual(cameraState(await state(p,key),key),cameraState(before,key));
+      if(key==='solar'){
+        await p.locator('#solFollow').click();
+        await p.locator('#solPlay').click();
+        await canvas.scrollIntoViewIfNeeded();
+        await p.locator('#solExpand').click();
+        const entered=await state(p,key);
+        assert.equal(entered.playing,true);
+        assert.equal(entered.follow,true);
+        await p.locator('#solExit').click();
+        const exited=await state(p,key);
+        assert.equal(exited.playing,true);
+        assert.equal(exited.follow,true);
+        assert(exited.day>=entered.day);
+        await p.locator('#solExpand').click();
+        await p.locator('#solTools > summary').press('Enter');
+        await p.locator('#solStop').press('Enter');
+        const stopped=await state(p,key);
+        assert.equal(stopped.follow,false);
+        assert.equal(stopped.playing,true);
+        await p.locator('#solExit').click();
+        await p.locator('#solPlay').click();
+      }
+    }
+    assert.deepEqual(harness.errors,[]);
+  }finally{await context.close();}
+});
+
+test('A3 emulated mobile pinch is an orbit zoom or bounded flight, with clean transitions',{timeout:60000},async()=>{
+  const {p,context}=await harness.lab({viewport:{width:390,height:640},deviceScaleFactor:2,isMobile:true,hasTouch:true});
+  try{
+    const cdp=await context.newCDPSession(p);
+    const touch=(type,touchPoints=[])=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+    await p.evaluate(()=>Object.defineProperty(document,'fullscreenEnabled',{value:false}));
+    await chooseLab(p,'explorer','tap');
+    for(const [key,prefix] of pilotScenes){
+      const canvas=await open(p,key);
+      await selectTarget(p,key);
+      await p.locator('#'+prefix+'Expand').tap();
+      const bounds=await canvas.boundingBox();
+      const a={id:1,...point(bounds,-30,-24)},b={id:2,...point(bounds,30,-24)};
+      const wide={...b,x:b.x+42},narrow={...b,x:b.x-22};
+      const pressed=mode=>p.locator('#'+prefix+mode).press('Enter');
+      const orbit=await state(p,key);
+      await touch('touchStart',[a,b]);
+      assert.deepEqual(snapshot(await state(p,key),key),snapshot(orbit,key),'two fingers down');
+      await touch('touchMove',[a,wide]);
+      assert(snapshot(await state(p,key),key).zoom>snapshot(orbit,key).zoom);
+      await touch('touchEnd');
+      assert.equal((await state(p,key)).selected,orbit.selected);
+      await pressed('Free');
+      const initial=(await state(p,key)).free;
+      assert.ok(initial, key+' Free mode activated');
+      await touch('touchStart',[a]);
+      await touch('touchStart',[a,b]);
+      assert.deepEqual((await state(p,key)).free.position,initial.position);
+      await touch('touchMove',[{...a,y:a.y+12},{...b,y:b.y+12}]);
+      await settle(p,key);
+      assert.deepEqual((await state(p,key)).free.position,initial.position,'moving both fingers together is not a pinch');
+      await touch('touchMove',[a,wide]);
+      await p.waitForFunction(({key,pos})=>entrolabExplorer.inspect()[key].free.position.some((value,i)=>value!==pos[i]),{key,pos:initial.position},{timeout:2000});
+      const forward=(await state(p,key)).free;
+      const displacement=forward.position.map((v,i)=>v-initial.position[i]);
+      const toward=[-Math.cos(initial.yaw)*Math.cos(initial.pitch),-Math.sin(initial.yaw)*Math.cos(initial.pitch),-Math.sin(initial.pitch)];
+      assert(displacement.reduce((sum,v,i)=>sum+v*toward[i],0)>0,'moves along view direction');
+      assert(Math.hypot(...displacement)<initial.depth*.10,'one event is bounded');
+      assert.deepEqual([forward.yaw,forward.pitch,forward.depth],[initial.yaw,initial.pitch,initial.depth]);
+      await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(resolve)));
+      await touch('touchMove',[a,narrow]);
+      await p.waitForFunction(({key,pos})=>entrolabExplorer.inspect()[key].free.position.some((value,i)=>value!==pos[i]),{key,pos:forward.position},{timeout:2000});
+      const back=(await state(p,key)).free;
+      assert(back.position.reduce((sum,v,i)=>sum+(v-forward.position[i])*toward[i],0)<0,'pinching in moves backwards');
+      await touch('touchEnd',[narrow]);
+      assert.deepEqual((await state(p,key)).free.position,back.position);
+      await touch('touchMove',[{...a,x:a.x-24}]);
+      await p.waitForFunction(({key,yaw})=>entrolabExplorer.inspect()[key].free.yaw!==yaw,{key,yaw:back.yaw},{timeout:2000});
+      const turned=(await state(p,key)).free;
+      assert.notEqual(turned.yaw,back.yaw);
+      assert(Math.abs(turned.yaw-back.yaw)<24*.007,'fine touch gain');
+      assert.deepEqual(turned.position,back.position);
+      await touch('touchCancel');
+      await settle(p,key);
+      assert.deepEqual((await state(p,key)).free.position,turned.position);
+      await touch('touchStart',[a,b]);
+      await p.evaluate(()=>window.dispatchEvent(new Event('blur')));
+      await touch('touchMove',[a,wide]);
+      await touch('touchEnd');
+      const stopped=await state(p,key);
+      assert.deepEqual(stopped.free.position,turned.position);
+      assert.equal(stopped.selected,orbit.selected);
+      await p.locator('#'+prefix+'Exit').press('Enter');
+      await pressed('Orbit');
+    }
+    assert.deepEqual(harness.errors,[]);
+  }finally{await context.close();}
+});
+
+// Hold callbacks, but keep dispatching Chromium's real pointer events.
+async function holdDraws(page){
+  await page.evaluate(()=>{
+    const request=window.requestAnimationFrame,cancel=window.cancelAnimationFrame;
+    const pending=new Map();
+    let next=0;
+    window.requestAnimationFrame=callback=>{pending.set(--next,callback);return next;};
+    window.cancelAnimationFrame=id=>{
+      if(id<0)pending.delete(id);
+      else cancel.call(window,id);
+    };
+    window.releasePinchTestDraws=()=>{
+      window.requestAnimationFrame=request;
+      window.cancelAnimationFrame=cancel;
+      delete window.releasePinchTestDraws;
+      for(const callback of pending.values())request.call(window,callback);
+    };
+  });
+  return ()=>page.evaluate(()=>window.releasePinchTestDraws());
+}
+
+for(const presentation of ['inline','immersive fallback','native fullscreen']){
+  for(const [key,prefix] of pilotScenes)test(
+    `A3 pending pinch in ${key}: ${presentation} applies on release and discards on abort`,{timeout:45000},async()=>{
+      const {p,context}=await harness.lab({viewport:{width:390,height:640},deviceScaleFactor:2,isMobile:true,hasTouch:true});
+      try{
+        const cdp=await context.newCDPSession(p);
+        const touch=(type,touchPoints=[])=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+        await chooseLab(p,'explorer','tap');
+        const canvas=await open(p,key);
+        const control=name=>p.locator('#'+prefix+name);
+        const immersive=presentation!=='inline';
+        if(immersive){
+          if(presentation==='immersive fallback')
+            await p.evaluate(()=>Object.defineProperty(document,'fullscreenEnabled',{value:false}));
+          await control('Expand').tap();
+          await p.waitForFunction(({id,native})=>document.fullscreenElement?.id===id||(!native&&
+            !document.fullscreenElement&&document.getElementById(id).hasAttribute('data-immersive')),
+          {id:prefix+'Pilot',native:presentation==='native fullscreen'});
+          await control('Tools').locator(':scope > summary').press('Enter');
+        }
+        await control('Free').press('Enter');
+        await canvas.scrollIntoViewIfNeeded();
+        await settle(p,key);
+
+        const box=await canvas.boundingBox();
+        const a={id:1,...point(box,-120,box.height/2-80)},b={id:2,...point(box,120,box.height/2-80)};
+        const wide={...b,x:b.x+12},narrow={...b,x:b.x-12};
+        const pose=async()=>(await state(p,key)).free;
+        const selected=(await state(p,key)).selected;
+        const still=()=>canvas.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+        const pinch=async end=>{
+          await touch('touchStart',[a]);
+          await touch('touchStart',[a,b]);
+          await touch('touchMove',[a,end]);
+        };
+
+        for(const [end,releaseBeforeDraw] of [[wide,true],[narrow,true],[wide,false],[narrow,false]]){
+          const start=await pose(),draws=(await state(p,key)).draws;
+          const resume=await holdDraws(p);
+          const keepOneFinger=releaseBeforeDraw&&end===wide;
+          let atRelease;
+          try{
+            await pinch(end);
+            const pending=await state(p,key);
+            assert.equal(pending.draws,draws,'pointermove arrived before paint');
+            assert.equal(pending.scheduled,true,'the pinch scheduled a paint');
+            assert.deepEqual(pending.free,start,'the step is still pending');
+            if(releaseBeforeDraw){
+              await touch('touchEnd',keepOneFinger?[end]:[]);
+              atRelease=await pose();
+              assert.equal((await state(p,key)).draws,draws,'pointerup arrived before paint');
+            }
+          }finally{await resume();}
+          await settle(p,key);
+          const moved=await pose();
+          // These spans keep the step below even the initial credit, regardless of frame time.
+          const step=start.depth*.55*Math.log((end.x-a.x)/(b.x-a.x));
+          const toward=[-Math.cos(start.yaw)*Math.cos(start.pitch),-Math.sin(start.yaw)*Math.cos(start.pitch),-Math.sin(start.pitch)];
+          const expected=start.position.map((value,i)=>value+toward[i]*step);
+          assert(moved.position.every((value,i)=>Math.abs(value-expected[i])<1e-10),
+            `one ${end===wide?'forward':'backward'} step, release ${releaseBeforeDraw?'before':'after'} draw`);
+          assert.deepEqual([moved.yaw,moved.pitch,moved.depth],[start.yaw,start.pitch,start.depth]);
+          if(releaseBeforeDraw)assert.deepEqual(atRelease,moved,'the draw does not reapply the step');
+          if(keepOneFinger){
+            await touch('touchMove',[{...a,x:a.x-24}]);
+            await p.waitForFunction(({key,yaw})=>entrolabExplorer.inspect()[key].free.yaw!==yaw,{key,yaw:moved.yaw},{timeout:2000});
+            const turned=await pose();
+            assert.deepEqual(turned.position,moved.position);
+          }
+          if(!releaseBeforeDraw||keepOneFinger)await touch('touchEnd');
+          await settle(p,key);
+          const stopped=await pose(),stoppedDraws=(await state(p,key)).draws;
+          await still();
+          assert.deepEqual(stopped.position,moved.position);
+          assert.deepEqual(await pose(),stopped,'no motion continues after release');
+          assert.equal((await state(p,key)).draws,stoppedDraws,'no draw loop remains');
+          assert.equal((await state(p,key)).selected,selected);
+        }
+
+        for(const abort of ['pointercancel','blur','stop','orbit']){
+          const start=await pose(),draws=(await state(p,key)).draws;
+          const resume=await holdDraws(p);
+          try{
+            await pinch(wide);
+            assert.equal((await state(p,key)).scheduled,true);
+            if(abort==='pointercancel')await touch('touchCancel');
+            else if(abort==='blur')await canvas.evaluate(el=>el.blur());
+            else await control(abort==='stop'?'Stop':'Orbit').evaluate(el=>el.click());
+            if(abort!=='pointercancel')await touch('touchEnd');
+            assert.equal((await state(p,key)).draws,draws);
+            if(abort==='orbit'){
+              assert.equal(await pose(),null);
+              await control('Back').evaluate(el=>el.click());
+            }
+            assert.deepEqual(await pose(),start,`${abort} discards the unapplied step`);
+          }finally{await resume();}
+          await settle(p,key);
+          assert.deepEqual(await pose(),start,`${abort} left no motion for the next draw`);
+          assert.equal((await state(p,key)).selected,selected);
+        }
+
+        await control('Orbit').press('Enter');
+        const orbit=await state(p,key);
+        await touch('touchStart',[a,b]);
+        await touch('touchMove',[a,wide]);
+        await touch('touchEnd');
+        await settle(p,key);
+        const zoomed=await state(p,key);
+        assert(snapshot(zoomed,key).zoom>snapshot(orbit,key).zoom,'Orbit still zooms');
+        assert.equal(zoomed.free,null);
+        assert.equal(zoomed.selected,selected);
+        assert.deepEqual(harness.errors,[]);
+      }finally{await context.close();}
+    });
+}

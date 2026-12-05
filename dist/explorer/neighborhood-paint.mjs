@@ -15,9 +15,9 @@ function glow(ctx,x,y,r,color) {
   ctx.fillRect(x-r,y-r,2*r,2*r);
 }
 
-export function paintNeighborhood(ctx,{width,height,camera,free=null,unit,data,selected,names,connection,labels}) {
+export function paintNeighborhood(ctx,{width,height,camera,free=null,orbitDistance,unit,data,selected,names,connection,labels}) {
   ctx.clearRect(0,0,width,height);
-  const {project,distance,segment}=neighborhoodProjector(camera,width,height,free);
+  const {project,distance,segment}=neighborhoodProjector(camera,width,height,free,orbitDistance);
   const {marks,visible,overlap,limited}=neighborhoodGroups(project,width,height,data,selected,names);
   const sun=project([0,0,0]);
   const chosen=selected>=0&&data ? project(data.xyz.subarray(3*selected,3*selected+3)) : null;
