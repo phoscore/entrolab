@@ -681,3 +681,187 @@ for(const presentation of ['inline','immersive fallback','native fullscreen']){
       }finally{await context.close();}
     });
 }
+
+for(const immersive of [false,true])for(const [key,prefix] of pilotScenes)test(`A3.1 touch reversal and wheel flight in ${key} ${immersive?'immersive':'inline'} in DE and EN`,{timeout:90000},async()=>{
+  const {p,context}=await harness.lab({viewport:{width:390,height:700},isMobile:true,hasTouch:true});
+  try{
+    await chooseLab(p,'explorer','tap');
+    await p.evaluate(()=>Object.defineProperty(document,'fullscreenEnabled',{value:false}));
+    const cdp=await context.newCDPSession(p);
+    for(const lang of ['de','en']){
+      await p.locator('[data-language='+lang+']').click();
+      const canvas=await open(p,key);
+      const control=name=>p.locator('#'+prefix+name);
+      if(immersive)await control('Expand').tap();
+      if(!(await state(p,key)).free)await control('Free').press('Enter');
+      await canvas.scrollIntoViewIfNeeded();
+      await settle(p,key);
+      const pose=async()=>(await state(p,key)).free;
+      const box=await canvas.boundingBox();
+      for(const down of [true,false]){
+        const sign=down?1:-1;
+        for(let i=0;i<40;i++)await canvas.press(down?'ArrowUp':'ArrowDown');
+        const start={id:1,x:box.x+box.width/2,y:box.y+box.height/2-sign*65};
+        const end={...start,y:start.y+sign*125};
+        const touch=(type,touchPoints=[])=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+        await touch('touchStart',[start]);
+        const draws=(await state(p,key)).draws;
+        await touch('touchMove',[end]);
+        await p.waitForFunction(({key,draws})=>entrolabExplorer.inspect()[key].draws>draws,{key,draws});
+        const pole=await pose();
+        assert(pole.pitch*-sign>1.55,'reaches the pitch limit');
+        await touch('touchMove',[{...end,y:end.y-sign*18}]);
+        await p.waitForFunction(({key,pitch})=>entrolabExplorer.inspect()[key].free.pitch!==pitch,{key,pitch:pole.pitch},{timeout:2000});
+        const turned=await pose();
+        assert((turned.pitch-pole.pitch)*sign>.025&&Math.abs(turned.pitch-pole.pitch)<.15,
+          'a small reversal immediately leaves the pitch limit');
+        assert.deepEqual(turned.position,pole.position);
+        assert.equal(turned.yaw,pole.yaw);
+        await touch('touchEnd');
+      }
+      await canvas.focus();
+      const wheel=(deltaY,deltaMode=0,modifiers={})=>canvas.evaluate((el,options)=>
+        !el.dispatchEvent(new WheelEvent('wheel',{...options,cancelable:true,bubbles:true})),{deltaY,deltaMode,...modifiers});
+      const setTempo=value=>control('FreeSpeed').evaluate((el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));},value);
+      await setTempo('0');
+      const start=await pose();
+      for(const key of ['ctrlKey','metaKey','altKey','shiftKey'])
+        assert.equal(await wheel(-1,0,{[key]:true}),false);
+      assert(await p.locator('#'+prefix+'Free').evaluate(el=>
+        el.dispatchEvent(new WheelEvent('wheel',{deltaY:-48,bubbles:true,cancelable:true}))));
+      await canvas.evaluate(el=>el.blur());
+      assert.equal(await wheel(-48),false,'unfocused map leaves scrolling alone');
+      await canvas.focus();
+      assert.deepEqual(await pose(),start);
+      await p.mouse.move(box.x+box.width/2,box.y+box.height/2);
+      await p.mouse.wheel(0,-48);
+      await p.waitForFunction(({key,pos})=>entrolabExplorer.inspect()[key].free.position.some((v,i)=>v!==pos[i]),{key,pos:start.position});
+      const forward=await pose();
+      const axis=[-Math.cos(start.yaw)*Math.cos(start.pitch),-Math.sin(start.yaw)*Math.cos(start.pitch),-Math.sin(start.pitch)];
+      const along=pos=>pos.reduce((sum,v,i)=>sum+(v-start.position[i])*axis[i],0);
+      assert(along(forward.position)>0);
+      assert.deepEqual([forward.depth,forward.yaw,forward.pitch],[start.depth,start.yaw,start.pitch]);
+      assert.equal(await wheel(3,1),true);
+      assert(Math.abs(along((await pose()).position))<1e-10,'48 pixels and three lines cancel');
+      assert.equal(await wheel(-.25),true);
+      const fine=await pose();
+      assert(along(fine.position)>0&&along(fine.position)<along(forward.position)/10);
+      await setTempo('2');
+      assert.equal(await wheel(-.25),true);
+      const faster=await pose();
+      assert(along(faster.position)>along(fine.position)*2);
+      await settle(p,key);
+      await canvas.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+      assert.deepEqual(await pose(),faster);
+      await control('Orbit').press('Enter');
+      await canvas.focus();
+      const orbit=await state(p,key);
+      assert.equal(await wheel(-100),true);
+      assert(snapshot(await state(p,key),key).zoom>snapshot(orbit,key).zoom);
+      if(immersive)await control('Exit').press('Enter');
+    }
+    assert.deepEqual(harness.errors,[]);
+  }finally{await context.close();}
+});
+
+for(const presentation of ['inline','immersive fallback','native fullscreen']){
+  for(const [key,prefix] of pilotScenes)test(
+    `A3.1 independent touch axes at both pitch limits in ${key}: ${presentation}`,{timeout:45000},async()=>{
+      const {p,context}=await harness.lab({viewport:{width:414,height:760},deviceScaleFactor:2,isMobile:true,hasTouch:true});
+      try{
+        const cdp=await context.newCDPSession(p);
+        const touch=(type,touchPoints=[])=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+        await chooseLab(p,'explorer','tap');
+        const canvas=await open(p,key);
+        const control=name=>p.locator('#'+prefix+name);
+        if(presentation!=='inline'){
+          const native=presentation==='native fullscreen';
+          if(!native)await p.evaluate(()=>Object.defineProperty(document,'fullscreenEnabled',{value:false}));
+          await control('Expand').tap();
+          await p.waitForFunction(({id,native})=>document.getElementById(id).hasAttribute('data-immersive')&&
+            (native?document.fullscreenElement?.id===id:!document.fullscreenElement),{id:prefix+'Pilot',native});
+        }
+        await control('Free').press('Enter');
+        await canvas.scrollIntoViewIfNeeded();
+        await settle(p,key);
+        const box=await canvas.boundingBox();
+        const pose=async()=>(await state(p,key)).free;
+        const near=(a,b,message)=>assert.ok(Math.abs(a-b)<1e-10,`${message}: ${a} vs ${b}`);
+
+        for(const sign of [-1,1]){
+          const limit=sign*(Math.PI/2-.001);
+          const origin=point(box,0,sign*85);
+          const touchPoint=(x,y)=>({id:1,x:Math.round(origin.x)+x,y:Math.round(origin.y)-sign*y});
+          const startNearLimit=async()=>{
+            await canvas.focus();
+            await canvas.evaluate((el,sign)=>{
+              const step=key=>el.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}));
+              for(let i=0;i<20;i++)step(sign>0?'ArrowDown':'ArrowUp');
+              step(sign>0?'ArrowUp':'ArrowDown');
+            },sign);
+            await settle(p,key);
+            near((await pose()).pitch,limit-sign*.175,'starting one keyboard step inside the limit');
+            await touch('touchStart',[touchPoint(0,0)]);
+          };
+          const move=async(x,y)=>{
+            const draws=(await state(p,key)).draws;
+            await touch('touchMove',[touchPoint(x,y)]);
+            await p.waitForFunction(({key,draws})=>entrolabExplorer.inspect()[key].draws>draws,{key,draws});
+            return pose();
+          };
+
+          await startNearLimit();
+          const pole=await move(0,105);
+          near(pole.pitch,limit,'vertical drag reaches the pitch limit');
+          const aside=await move(110,105);
+          assert.notEqual(aside.yaw,pole.yaw,'horizontal drag still turns');
+          near(aside.pitch,limit,'outbound horizontal segment leaves pitch at the limit');
+          const returned=await move(0,105);
+          near(returned.yaw,pole.yaw,'horizontal return restores yaw');
+          near(returned.pitch,limit,'horizontal return leaves pitch at the limit');
+
+          const diagonal=await move(-110,97);
+          assert((limit-diagonal.pitch)*sign>.01,'diagonal reversal immediately leaves the pitch limit');
+          assert.notEqual(diagonal.yaw,returned.yaw,'diagonal move still turns horizontally');
+          const vertical=await move(-110,89);
+          assert((diagonal.pitch-vertical.pitch)*sign>0,'vertical continuation leaves the limit further');
+          near(vertical.yaw,diagonal.yaw,'vertical continuation at a lateral offset leaves yaw alone');
+          await touch('touchEnd');
+
+          // Repeat the same eight-pixel reversal after different amounts of discarded input.
+          for(const outward of [65,150]){
+            await startNearLimit();
+            let reversed;
+            if(outward===65){
+              near((await move(0,outward)).pitch,limit,'short drag reaches the pitch limit');
+              reversed=await move(0,outward-8);
+            }else{
+              const draws=(await state(p,key)).draws;
+              const resume=await holdDraws(p);
+              try{
+                for(const y of [45,90,outward])await touch('touchMove',[touchPoint(0,y)]);
+                await p.waitForFunction(({key,limit})=>entrolabExplorer.inspect()[key].free.pitch===limit,
+                  {key,limit},{polling:10,timeout:2000});
+                await touch('touchMove',[touchPoint(0,outward-8)]);
+                await p.waitForFunction(({key,limit})=>entrolabExplorer.inspect()[key].free.pitch!==limit,
+                  {key,limit},{polling:10,timeout:2000});
+                reversed=await pose();
+                assert.equal((await state(p,key)).draws,draws,'burst and reversal apply before a draw');
+              }finally{await resume();}
+            }
+            near(reversed.pitch,diagonal.pitch,'pure and diagonal reversals have the same pitch step');
+            near(reversed.yaw,vertical.yaw,'vertical-only gesture leaves yaw alone');
+            assert.deepEqual(reversed.position,pole.position);
+            assert.equal(reversed.depth,pole.depth);
+            await touch('touchEnd');
+            await settle(p,key);
+            const draws=(await state(p,key)).draws;
+            await canvas.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+            assert.deepEqual(await pose(),reversed,'release and later frames leave the pose untouched');
+            assert.equal((await state(p,key)).draws,draws,'no draw loop remains after release');
+          }
+        }
+        assert.deepEqual(harness.errors,[]);
+      }finally{await context.close();}
+    });
+}
