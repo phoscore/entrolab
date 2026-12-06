@@ -1,4 +1,4 @@
-import {isCameraInput, navigationButton} from './navigation.mjs';
+import {focusNavigationTarget, isCameraInput, navigationButton} from './navigation.mjs';
 
 export const immersiveCopy={
   navExpand:['Vollbild','Fullscreen'],
@@ -24,10 +24,21 @@ export function createImmersiveHost(root,listen){
   dialog.className='ex-immersive-dialog';
   const surface=document.createElement('div');
   surface.className='ex-immersive-surface';
-  dialog.append(surface);root.append(dialog);
-  let current=null,native=false,pending=false,scroll;
+  const notice=document.createElement('p');
+  notice.className='ex-immersive-arrival';
+  notice.setAttribute('role','status');
+  surface.append(notice);dialog.append(surface);root.append(dialog);
+  let current=null,native=false,pending=false,opening;
+  let arrival,arrivalTimeout;
+
+  function clearArrival(){
+    clearTimeout(arrivalTimeout);
+    arrival=null;
+    notice.textContent='';
+  }
 
   function show(panel){
+    clearArrival();
     current?.detach();
     current=panel;
     panel.attach(surface);
@@ -35,16 +46,18 @@ export function createImmersiveHost(root,listen){
   }
   function close(restoreFocus=true){
     if(!current)return;
-    const panel=current,position=scroll;
+    const panel=current,session=opening;
     current=null;native=false;
+    clearArrival();
+    panel.onClose();
     panel.detach();
     const leavingFullscreen=document.fullscreenElement===surface?document.exitFullscreen().catch(()=>{}):null;
     dialog.close();
     if(!restoreFocus)return;
     const restore=()=>{
-      if(current||!panel.allowed()||!panel.enter.getClientRects().length)return;
-      window.scrollTo({left:position[0],top:position[1],behavior:'instant'});
-      panel.enter.focus({preventScroll:true});
+      if(current||opening!==session||!panel.allowed()||!panel.enter.getClientRects().length)return;
+      if(panel===session.panel)window.scrollTo({left:session.x,top:session.y,behavior:'instant'});
+      focusNavigationTarget(panel.enter);
     };
     // Outside elements are still unfocusable until the browser has left fullscreen.
     if(leavingFullscreen)void leavingFullscreen.then(restore);
@@ -52,7 +65,7 @@ export function createImmersiveHost(root,listen){
   }
   async function open(panel){
     if(current||pending||!panel.allowed())return;
-    scroll=[window.scrollX,window.scrollY];
+    opening={panel,x:window.scrollX,y:window.scrollY};
     show(panel);
     dialog.showModal();
     panel.exit.focus({preventScroll:true});
@@ -82,12 +95,24 @@ export function createImmersiveHost(root,listen){
     owns:panel=>current===panel,
     close(panel,restoreFocus){if(current===panel)close(restoreFocus);},
     transfer(from,to){if(current===from&&to.allowed())show(to);},
-    relabel(panel){if(current===panel)dialog.setAttribute('aria-label',panel.label());},
+    announce(panel,translate){
+      if(current!==panel)return false;
+      clearArrival();
+      arrival=translate;
+      notice.textContent=arrival();
+      arrivalTimeout=setTimeout(clearArrival,5000);
+      return true;
+    },
+    relabel(panel){
+      if(current!==panel)return;
+      dialog.setAttribute('aria-label',panel.label());
+      if(arrival&&notice.textContent!==arrival())notice.textContent=arrival();
+    },
   };
 }
 
 // Targets and controls retain their original nodes, listeners, and values.
-export function bindImmersive({host,stage,enter,exit,tools,drawer,controls,listen,allowed,cancel,label}){
+export function bindImmersive({host,stage,enter,exit,tools,drawer,controls,listen,allowed,cancel,label,onClose}){
   enter.setAttribute('aria-haspopup','dialog');
   const home=document.createComment('immersive stage');
   stage.before(home);
@@ -99,7 +124,7 @@ export function bindImmersive({host,stage,enter,exit,tools,drawer,controls,liste
   const settings=stage.querySelector('.ex-flight-settings');
   let settingsWereOpen;
 
-  const panel={allowed,label,enter,exit,
+  const panel={allowed,label,enter,exit,onClose,
     attach(surface){
       cancel();settingsWereOpen=settings.open;settings.open=true;
       stage.dataset.immersive='';

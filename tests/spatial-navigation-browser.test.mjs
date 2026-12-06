@@ -176,3 +176,130 @@ test('B1 stellar entry opens local 3D while preserving an already open Solar mis
     await waitForMode(p,'neighborhood');
   }finally{await context.close();}
 });
+
+async function openImmersive(page,prefix,native){
+  if(!native)await page.evaluate(()=>Object.defineProperty(document,'fullscreenEnabled',{value:false}));
+  await page.locator('#'+prefix+'Expand').click();
+  await modal(page).waitFor();
+  if(native)await page.waitForFunction(()=>Boolean(document.fullscreenElement));
+}
+
+for(const [native,exit] of [[true,'Escape'],[false,'Escape'],[false,'button']]){
+  test(`B1 audit: ${native?'native':'fallback'} ${exit} cancels an outstanding scene switch`,{timeout:30000},async()=>{
+    const {p,context}=await harness.lab();
+    const started=Promise.withResolvers(), release=Promise.withResolvers(), settled=Promise.withResolvers();
+    try{
+      await solar(p);
+      let requests=0;
+      await p.route(manifest,async route=>{
+        if(++requests!==1){await route.continue();return;}
+        started.resolve();
+        await release.promise;
+        try{await route.continue();}catch{/* The browser may already have cancelled the request. */}
+        finally{settled.resolve();}
+      });
+      await openImmersive(p,'sol',native);
+      await p.locator('#solTools > summary').click();
+      await p.locator('#solScaleGo').click();
+      await started.promise;
+      assert.equal((await state(p)).scale.loading,true);
+      if(exit==='Escape')await p.keyboard.press('Escape');
+      else await p.locator('#solExit').click();
+      await modal(p).waitFor({state:'hidden'});
+      await p.waitForFunction(()=>!document.fullscreenElement&&document.activeElement?.id==='solExpand');
+      assert.equal((await state(p)).scale.loading,false);
+      release.resolve();
+      await settled.promise;
+      await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      assert.equal((await state(p)).mode,'solar');
+      assert.equal((await state(p)).scale.previous,null);
+      await p.locator('#solScaleGo').click();
+      await waitForMode(p,'neighborhood');
+      assert.equal(requests,2);
+    }finally{release.resolve();await context.close();}
+  });
+}
+
+test('B1 audit: a failed module request is retried in the same page',{timeout:30000},async()=>{
+  const {p,context}=await harness.lab();
+  try{
+    await solar(p);
+    const requests=[];
+    await p.route(url=>url.pathname.endsWith('/explorer/neighborhood-view.mjs'),async route=>{
+      requests.push(route.request().url());
+      if(requests.length===1)await route.fulfill({status:503,body:'Temporary module failure'});
+      else await route.continue();
+    });
+    const go=p.locator('#solScaleGo');
+    await go.click();
+    await p.waitForFunction(()=>!entrolabExplorer.inspect().scale.loading);
+    assert.equal((await state(p)).mode,'solar');
+    assert.match(await p.locator('#solScaleStatus').textContent(),/Versuche es erneut/);
+    await go.click();
+    await p.waitForFunction(()=>!entrolabExplorer.inspect().scale.loading);
+    assert.equal(requests.length,2,'retry must fetch the module again');
+    assert.notEqual(requests[0],requests[1]);
+    await waitForMode(p,'neighborhood');
+    assert.equal((await state(p)).neighborhood.status,'ready');
+  }finally{await context.close();}
+});
+
+test('B1 audit: portrait exit exposes the active scene’s focused fullscreen control',{timeout:30000},async()=>{
+  const {p,context}=await harness.lab({viewport:{width:390,height:640},isMobile:true,hasTouch:true});
+  try{
+    await p.locator('[data-language=en]').tap();
+    await solar(p);
+    await p.locator('#solTarget').selectOption('saturn');
+    const before=(await state(p)).solar;
+    await p.locator('#solExpand').evaluate(button=>button.scrollIntoView({block:'start',behavior:'instant'}));
+    await openImmersive(p,'sol',false);
+    await p.locator('#solTools > summary').tap();
+    await p.locator('#solScaleGo').tap();
+    await waitForMode(p,'neighborhood');
+    await p.locator('#snCanvas').press('ArrowRight');
+    const pose=(await state(p)).neighborhood.camera;
+    await p.locator('#snExit').tap();
+    await modal(p).waitFor({state:'hidden'});
+    const focus=await p.locator('#snExpand').evaluate(button=>{
+      const rect=button.getBoundingClientRect();
+      const visual=window.visualViewport;
+      const top=visual?.offsetTop??0;
+      return {focused:document.activeElement===button,visible:rect.top>=top-1&&rect.bottom<=top+(visual?.height??innerHeight)+1};
+    });
+    assert.deepEqual(focus,{focused:true,visible:true});
+    const after=await state(p);
+    assert.deepEqual(after.neighborhood.camera,pose);
+    assert.equal(after.solar.day,before.day);
+    assert.equal(after.solar.selected,before.selected);
+    assert.equal(after.scale.previous,'solar');
+  }finally{await context.close();}
+});
+
+for(const [language,native] of [['de',true],['en',false]]){
+  test(`B1 audit: fullscreen arrival shows localized epoch context inside the modal (${language})`,{timeout:30000},async()=>{
+    const desktop={width:1440,height:900},mobile={width:640,height:390};
+    const {p,context}=await harness.lab({viewport:native?desktop:mobile,isMobile:!native,hasTouch:!native});
+    try{
+      const select=target=>native?target.click():target.tap();
+      await select(p.locator('[data-language='+language+']'));
+      await solar(p);
+      await openImmersive(p,'sol',native);
+      const dialog=modal(p);
+      const notice=dialog.getByRole('status').filter({hasText:/J2000|J2016\.0/});
+      assert.equal(await notice.count(),0,'opening fullscreen alone shows no arrival notice');
+      await select(p.locator('#solTools > summary'));
+      await select(p.locator('#solScaleGo'));
+      await waitForMode(p,'neighborhood');
+      await notice.waitFor({timeout:3000});
+      assert.match(await notice.textContent(),language==='de'?/statische Karte · Gaia J2016\.0/:/static map · Gaia J2016\.0/);
+      assert.match(await dialog.ariaSnapshot(),/status: .*Gaia J2016\.0/);
+      await select(p.locator('#snTools > summary'));
+      await select(p.locator('#snScaleBack'));
+      await waitForMode(p,'solar');
+      assert.match(await notice.textContent(),language==='de'?/J2000-Ekliptik · Modellzeit TDB/:/J2000 ecliptic · TDB model time/);
+      await notice.waitFor({state:'hidden',timeout:8000});
+      assert.equal(await dialog.count(),1);
+      assert.equal(await p.evaluate(()=>document.activeElement?.id),'solCanvas');
+    }finally{await context.close();}
+  });
+}

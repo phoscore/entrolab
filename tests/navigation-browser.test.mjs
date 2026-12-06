@@ -865,3 +865,54 @@ for(const presentation of ['inline','immersive fallback','native fullscreen']){
       }finally{await context.close();}
     });
 }
+
+test('B1 audit: a visible keyboard entry accepts the first flight key before the intersection notification',{timeout:30000},async()=>{
+  const {p,context}=await harness.lab({viewport:{width:390,height:640},isMobile:true,hasTouch:true});
+  try{
+    await p.evaluate(()=>{
+      const NativeObserver=window.IntersectionObserver;
+      const probe=window.auditMapVisibility={shown:{},hold:false,resume:null};
+      window.IntersectionObserver=class extends NativeObserver {
+        constructor(callback,options){
+          super((entries,observer)=>{
+            const entry=entries.at(-1),id=entry.target.id;
+            if(id!=='solCanvas'&&id!=='snCanvas'){callback(entries,observer);return;}
+            if(probe.hold&&entry.isIntersecting){
+              probe.resume=()=>callback(entries,observer);
+              return;
+            }
+            probe.shown[id]=entry.isIntersecting;
+            callback(entries,observer);
+          },options);
+        }
+      };
+    });
+    await chooseLab(p,'explorer','tap');
+    for(const [scene,prefix] of [['solar','sol'],['neighborhood','sn']]){
+      await open(p,scene);
+      const canvas=p.locator('#'+prefix+'Canvas');
+      await p.locator('#'+prefix+'Free').evaluate(button=>{
+        button.focus({preventScroll:true});
+        window.scrollBy(0,button.getBoundingClientRect().bottom-(innerHeight-4));
+      });
+      const id=prefix+'Canvas';
+      await p.waitForFunction(id=>window.auditMapVisibility.shown[id]===false,id);
+      await p.evaluate(()=>{window.auditMapVisibility.hold=true;});
+      await p.keyboard.press('Enter');
+      assert.equal(await canvas.evaluate(el=>document.activeElement===el),true);
+      await p.waitForFunction(()=>Boolean(window.auditMapVisibility.resume));
+      const from=(await state(p,scene)).free.position;
+      await p.keyboard.down('w');
+      try{
+        await p.evaluate(()=>{
+          const probe=window.auditMapVisibility;
+          probe.hold=false;
+          probe.resume();
+          probe.resume=null;
+        });
+        await p.waitForFunction(({scene,from})=>entrolabExplorer.inspect()[scene].free.position.some((value,i)=>value!==from[i]),
+          {scene,from},{timeout:2000});
+      }finally{await p.keyboard.up('w');}
+    }
+  }finally{await context.close();}
+});

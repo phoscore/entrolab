@@ -8,7 +8,7 @@ import {distanceDisplay,neighborhoodDirection,neighborhoodFocus,neighborhoodHit,
   neighborhoodRotate,neighborhoodZoom,neighborhoodFitDistance,NEIGHBORHOOD_FREE_LIMITS,NEIGHBORHOOD_MAX_ZOOM} from './neighborhood-space.mjs';
 import {aimFree,aimTouchFree,freeSpeed,freeToOrbit,moveFree,orbitToFree} from './free-camera.mjs';
 import {bindFreeControls,freeControlsMarkup,freeCopy} from './free-camera-controls.mjs';
-import {cameraHistory,focusNavigationTarget,isCameraInput,navigationButton,navigationCopy,separation} from './navigation.mjs';
+import {cameraHistory,focusedMapInViewport,focusNavigationTarget,isCameraInput,navigationButton,navigationCopy,separation} from './navigation.mjs';
 import {bindImmersive,flightPinch,immersiveCopy,immersiveMarkup,wheelFlightSeconds} from './immersive-navigation.mjs';
 import {bindScaleControls,scaleCopy,scaleMarkup,sceneElements,stellarScale} from './spatial-navigation.mjs';
 const valueOf=(el,value)=>{if(el.textContent!==value)el.textContent=value;};
@@ -382,8 +382,10 @@ export function mountNeighborhood(root,{onSky,immersiveHost,onScale}) {
     }
   }
   function look(dx,dy){free=aimFree(free,dx,dy);invalidate();}
+  const freeActive=()=>Boolean(free&&active&&!document.hidden);
   const freeInput=bindFreeControls({canvas,controls:$('snFreeControls'),listen,
-    enabled:()=>Boolean(free&&active&&seen&&!document.hidden),look,
+    enabled:()=>freeActive()&&seen,
+    canStartKeys:()=>freeActive()&&focusedMapInViewport(canvas),look,
     move:(axis,seconds)=>{free=moveFree(free,axis,speed(),seconds,NEIGHBORHOOD_FREE_LIMITS);},
     wake:invalidate,stop:stopMotion,
   });
@@ -446,7 +448,7 @@ export function mountNeighborhood(root,{onSky,immersiveHost,onScale}) {
   const scale=bindScaleControls({prefix:'sn',$,listen,normal:()=>true,translate:t,onScale});
   const immersive=bindImmersive({host:immersiveHost,stage,enter:$('snExpand'),exit:$('snExit'),
     tools:$('snTools'),drawer:$('snDrawer'),controls:[scale.controls,root.querySelector('.sn-targets'),$('snSecondary'),$('snZoom').parentElement,$('snFreeControls')],listen,
-    allowed:()=>true,cancel:stopMotion,label:()=>t('navControls')});
+    allowed:()=>true,cancel:stopMotion,label:()=>t('navControls'),onClose:()=>onScale('leave')});
   listen(canvas,'pointerdown',event=>{
     if(event.button!==0||pointers.size>=(free&&event.pointerType!=='touch'?1:2))return;
     if(event.pointerType!=='touch'||!freeInput.moving())canvas.focus({preventScroll:true});
@@ -550,7 +552,9 @@ export function mountNeighborhood(root,{onSky,immersiveHost,onScale}) {
   });
   const resizeObserver=new ResizeObserver(resize);resizeObserver.observe(canvas);
   const intersection=new IntersectionObserver(entries=>{
-    seen=entries[0].isIntersecting;
+    const next=entries.at(-1).isIntersecting;
+    if(seen===next)return;
+    seen=next;
     if(seen)invalidate();else suspendInput();
   });
   intersection.observe(canvas);

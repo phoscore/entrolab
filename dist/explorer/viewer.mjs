@@ -77,11 +77,11 @@ export function mountExplorer(root) {
   const scenes = {
     solar:{
       scale:solarScale, panel:$('exSolarPanel'), status:'solarLoad',
-      load:async()=> (await import('./solar-view.mjs')).mountSolar,
+      module:'./solar-view.mjs', mount:'mountSolar', attempts:0,
     },
     neighborhood:{
       scale:stellarScale, panel:$('exNeighborhoodPanel'), status:'neighborhoodLoad',
-      load:async()=> (await import('./neighborhood-view.mjs')).mountNeighborhood,
+      module:'./neighborhood-view.mjs', mount:'mountNeighborhood', attempts:0,
     },
   };
   const modes=[['sky','Sky'],['solar','Solar'],['neighborhood','Neighborhood']];
@@ -478,9 +478,12 @@ export function mountExplorer(root) {
     if(scene.view)return scene.view;
     if(!scene.pending){
       scene.status=id+'Load';scene.panel.textContent=t(scene.status);
-      scene.pending=scene.load().then(mount=>{
+      const url=new URL(scene.module,import.meta.url);
+      // A failed module URL can remain in the browser's module map and HTTP cache.
+      if(scene.attempts++)url.searchParams.set('retry',`${Date.now()}-${scene.attempts}`);
+      scene.pending=import(url.href).then(module=>{
         if(disposed)return;
-        scene.view=mount(scene.panel,{immersiveHost,onSky:openSkyDirection,onScale:action=>void changeScale(id,action)});
+        scene.view=module[scene.mount](scene.panel,{immersiveHost,onSky:openSkyDirection,onScale:action=>void changeScale(id,action)});
         return scene.view;
       }).catch(error=>{
         scene.status=id+'Error';
@@ -532,8 +535,9 @@ export function mountExplorer(root) {
     const request={from,action,controller:new AbortController()};
     transition=request;scaleMessage='scaleLoading';updateScale();
     source.scale.focus('cancel');
+    let destination;
     try {
-      const destination=await ensureScene(next);
+      destination=await ensureScene(next);
       if(transition!==request)return;
       if(!returning&&destination.prepareArrival)await destination.prepareArrival(request.controller.signal);
       if(transition!==request)return;
@@ -544,11 +548,13 @@ export function mountExplorer(root) {
       immersiveHost.transfer(source.immersive,destination.immersive);
       setActive(panelActive);updateScale();
       const announcement=anchored?(next===solarScale.id?'scaleSolarArrival':'scaleNeighborhoodArrival'):'scaleRestored';
-      $('exAnnouncement').textContent=scaleText(announcement);
+      const context=next===solarScale.id?'scaleSolarContext':'scaleNeighborhoodContext';
+      if(!immersiveHost.announce(destination.immersive,()=>scaleText(context)))
+        $('exAnnouncement').textContent=scaleText(announcement);
       destination.focusView();
     } catch {
       if(transition!==request)return;
-      transition=null;scaleMessage='scaleError';updateScale();
+      transition=null;scaleMessage=destination?'scaleError':'scaleModuleError';updateScale();
       source.scale.focus(action);
     }
   }

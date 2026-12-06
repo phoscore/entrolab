@@ -25,7 +25,7 @@ import {smallBodyCopy,groupNames,beltNames,smallBodies,smallBodyById,SMALL_MIN,S
 
 import {orbitToFree,freeToOrbit,aimFree,aimTouchFree,moveFree,freeNear,freeSpeed} from './free-camera.mjs';
 import {bindFreeControls,freeControlsMarkup,freeCopy} from './free-camera-controls.mjs';
-import {cameraHistory,focusNavigationTarget,isCameraInput,navigationButton,navigationCopy,separation} from './navigation.mjs';
+import {cameraHistory,focusedMapInViewport,focusNavigationTarget,isCameraInput,navigationButton,navigationCopy,separation} from './navigation.mjs';
 import {bindImmersive,flightPinch,immersiveCopy,immersiveMarkup,wheelFlightSeconds} from './immersive-navigation.mjs';
 import {bindScaleControls,scaleCopy,scaleMarkup,sceneElements,solarScale} from './spatial-navigation.mjs';
 
@@ -548,8 +548,10 @@ export function mountSolar(root,{immersiveHost,onScale}) {
     $('solFreeSpeed').setAttribute('aria-valuetext',value);
   }
 
+  const freeActive=()=>Boolean(free&&view==='3d'&&active&&!document.hidden);
   const freeInput=bindFreeControls({canvas,controls:$('solFreeControls'),listen,
-    enabled:()=>Boolean(free&&view==='3d'&&active&&visible&&!document.hidden),
+    enabled:()=>freeActive()&&visible,
+    canStartKeys:()=>freeActive()&&focusedMapInViewport(canvas),
     look:(dx,dy)=>{free=aimFree(free,dx,dy);invalidate();},
     move:(axis,seconds)=>{free=moveFree(free,axis,freeSpeed(free,freeLevel),seconds);},
     wake:invalidate,stop:stopCamera,
@@ -1629,7 +1631,7 @@ export function mountSolar(root,{immersiveHost,onScale}) {
   const scale=bindScaleControls({prefix:'sol',$,listen,normal:navigationPilot,translate:t,onScale});
   const immersive=bindImmersive({host:immersiveHost,stage,enter:$('solExpand'),exit:$('solExit'),
     tools:$('solTools'),drawer:$('solDrawer'),controls:[scale.controls,$('solQuick'),$('solSecondary'),$('solZoom').parentElement,$('solFreeControls')],listen,
-    allowed:()=>navigationPilot()&&!heliosphere,cancel:cancelSpace,label:()=>t('navControls')});
+    allowed:()=>navigationPilot()&&!heliosphere,cancel:cancelSpace,label:()=>t('navControls'),onClose:()=>onScale('leave')});
   function spacePoint(event){
     const r=canvas.getBoundingClientRect();
     return [event.clientX-r.left,event.clientY-r.top];
@@ -1860,9 +1862,11 @@ export function mountSolar(root,{immersiveHost,onScale}) {
   listen(reduced,'change',()=>{if (reduced.matches) suspend();updateClock();invalidate();});
   listen(document,'visibilitychange',()=>{if (document.hidden) suspend();else invalidate();});
   const resizeObserver = new ResizeObserver(resize);resizeObserver.observe(canvas);
-  const visibilityObserver = new IntersectionObserver(([entry])=>{
-    visible=entry.isIntersecting;
-    if (visible) invalidate();else suspend();
+  const visibilityObserver = new IntersectionObserver(entries=>{
+    const next=entries.at(-1).isIntersecting;
+    if(visible===next)return;
+    visible=next;
+    if(visible)invalidate();else suspend();
   });
   visibilityObserver.observe(canvas);
   const unsubscribe = onLanguageChange(localize);
