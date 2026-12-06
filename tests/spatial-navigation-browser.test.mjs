@@ -112,7 +112,7 @@ for(const profile of profiles){
       const solarFrames=await sampleFrames(p,'solar','solCanvas');
       await tap(p.locator('#solExit'));
       await modal(p).waitFor({state:'hidden'});
-      assert.equal(await p.evaluate(()=>document.activeElement?.id),'solExpand');
+      await p.waitForFunction(()=>!document.fullscreenElement&&document.activeElement?.id==='solExpand');
       const evidence={profile,catalogueLoads,solarFrames,stellarFrames,
         stellarPositionBytes:local.neighborhood.positionBytes,stellarCanvasBytes:local.neighborhood.canvasBytes};
       console.log('B1_MEASUREMENTS '+JSON.stringify(evidence));

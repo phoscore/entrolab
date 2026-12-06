@@ -35,15 +35,20 @@ export function createImmersiveHost(root,listen){
   }
   function close(restoreFocus=true){
     if(!current)return;
-    const panel=current;
+    const panel=current,position=scroll;
     current=null;native=false;
     panel.detach();
-    if(document.fullscreenElement===surface)void document.exitFullscreen().catch(()=>{});
+    const leavingFullscreen=document.fullscreenElement===surface?document.exitFullscreen().catch(()=>{}):null;
     dialog.close();
-    if(restoreFocus&&panel.allowed()){
-      window.scrollTo({left:scroll[0],top:scroll[1],behavior:'instant'});
+    if(!restoreFocus)return;
+    const restore=()=>{
+      if(current||!panel.allowed()||!panel.enter.getClientRects().length)return;
+      window.scrollTo({left:position[0],top:position[1],behavior:'instant'});
       panel.enter.focus({preventScroll:true});
-    }
+    };
+    // Outside elements are still unfocusable until the browser has left fullscreen.
+    if(leavingFullscreen)void leavingFullscreen.then(restore);
+    else restore();
   }
   async function open(panel){
     if(current||pending||!panel.allowed())return;
