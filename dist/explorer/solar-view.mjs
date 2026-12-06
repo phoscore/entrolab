@@ -25,8 +25,9 @@ import {smallBodyCopy,groupNames,beltNames,smallBodies,smallBodyById,SMALL_MIN,S
 
 import {orbitToFree,freeToOrbit,aimFree,aimTouchFree,moveFree,freeNear,freeSpeed} from './free-camera.mjs';
 import {bindFreeControls,freeControlsMarkup,freeCopy} from './free-camera-controls.mjs';
-import {cameraHistory,focusNavigationTarget,isCameraInput,navigationButton,navigationCopy,separation} from './navigation.mjs';
+import {cameraHistory,focusedMapInViewport,focusNavigationTarget,isCameraInput,navigationButton,navigationCopy,separation} from './navigation.mjs';
 import {bindImmersive,flightPinch,immersiveCopy,immersiveMarkup,wheelFlightSeconds} from './immersive-navigation.mjs';
+import {bindScaleControls,scaleCopy,scaleMarkup,sceneElements,solarScale} from './spatial-navigation.mjs';
 
 import {sampleVector} from './encounter-model.mjs';
 import {loadEncounter,loadForecast,extendVoyager,ENCOUNTER,FORECAST} from './our-home-data.mjs';
@@ -38,6 +39,7 @@ const copy = {
   ...freeCopy,
   ...navigationCopy,
   ...immersiveCopy,
+  ...scaleCopy,
   voyForecast:['JPL-Prognose öffnen','Open JPL forecast'],
   voyForecastNote:['JPL-Trajektorienprognose · bis 26.11.2027, 00:00 TDB','JPL trajectory forecast · through 26 Nov 2027, 00:00 TDB'],
   apophisEvent:['Vorbeiflug · 13. April 2029','Earth flyby · 13 April 2029'],
@@ -184,7 +186,7 @@ const copy = {
   whyBody3d:['Geschwindigkeit braucht einen Bezugskörper: Wir ziehen seine Modellgeschwindigkeit von der des Ziels ab. Drehen und Zoomen verändern nur das Bild. Der X/Y-Wert gehört zur Ekliptikebene, der 3D-Abstand enthält auch Z. Die projizierte Linie ist keine maßstäbliche Distanzangabe. Lichtlaufzeit ist Abstand durch c bei festgehaltener Geometrie.','Speed needs a reference body: subtract its model velocity from the target’s. Rotating and zooming change only the image. X/Y belongs to the ecliptic plane; 3D separation also includes Z. The projected line is not a distance scale. Light time is distance divided by c for frozen geometry.'],
 };
 
-export function mountSolar(root) {
+export function mountSolar(root,{immersiveHost,onScale}) {
   const lang = () => language() === 'en' ? 1 : 0;
   const t = key => copy[key][lang()];
   const name = body => body.names[lang()];
@@ -272,6 +274,7 @@ export function mountSolar(root) {
             </div>
           </div>
           <p class="ex-camera-distance" id="solCameraDistance"></p>
+          ${scaleMarkup('sol','data-solar','scaleNeighborhood')}
         </div>
         <div class="ex-map ex-solar-map"><canvas id="solCanvas" tabindex="0" aria-describedby="solHelp solLimit"></canvas></div>
         ${freeControlsMarkup('sol','data-solar')}
@@ -390,7 +393,8 @@ export function mountSolar(root) {
         </section>
       </aside>
     </div>`;
-  const $ = id => root.querySelector('#'+id);
+  const stage = root.querySelector('#solPilot');
+  const {byId:$,localized} = sceneElements(root,stage);
   const canvas = $('solCanvas'), ctx = canvas.getContext('2d');
   const abort = new AbortController();
   const listen = (el,type,fn,opts={}) => el.addEventListener(type,fn,{...opts,signal:abort.signal});
@@ -509,6 +513,8 @@ export function mountSolar(root) {
   function updateNavigation(){
     const pilot=navigationPilot();
     immersive.update();
+    if(!pilot)onScale('leave');
+    scale.update();
     $('solNavigation').hidden=view!=='3d';
     for(const id of ['solOrbit','solBack','solCameraDistance'])$(id).hidden=!pilot;
     $('solStop').hidden=!pilot&&!free;
@@ -542,8 +548,10 @@ export function mountSolar(root) {
     $('solFreeSpeed').setAttribute('aria-valuetext',value);
   }
 
+  const freeActive=()=>Boolean(free&&view==='3d'&&active&&!document.hidden);
   const freeInput=bindFreeControls({canvas,controls:$('solFreeControls'),listen,
-    enabled:()=>Boolean(free&&view==='3d'&&active&&visible&&!document.hidden),
+    enabled:()=>freeActive()&&visible,
+    canStartKeys:()=>freeActive()&&focusedMapInViewport(canvas),
     look:(dx,dy)=>{free=aimFree(free,dx,dy);invalidate();},
     move:(axis,seconds)=>{free=moveFree(free,axis,freeSpeed(free,freeLevel),seconds);},
     wake:invalidate,stop:stopCamera,
@@ -1056,7 +1064,7 @@ export function mountSolar(root) {
       galactic?.schematic ? 'schematicRadii' : 'scale');
   }
   function localize() {
-    for (const el of root.querySelectorAll('[data-solar]')) el.textContent = t(el.dataset.solar);
+    for (const el of localized('[data-solar]')) el.textContent = t(el.dataset.solar);
     for (const {body,button} of buttons) button.textContent = name(body);
     for(const id of ['solTarget','solReference'])for(const option of $(id).options) option.textContent=name(listedBodies().find(body=>body.id===option.value)??bodies[0]);
     for(const {id,info,button} of systemButtons) {
@@ -1620,9 +1628,10 @@ export function mountSolar(root) {
     spacePointers.clear();spaceGesture=null;canvas.dataset.interacting='false';
     for(const id of captured)if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
   }
-  const immersive=bindImmersive({stage:$('solPilot'),enter:$('solExpand'),exit:$('solExit'),
-    tools:$('solTools'),drawer:$('solDrawer'),controls:[$('solQuick'),$('solSecondary'),$('solZoom').parentElement,$('solFreeControls')],listen,
-    allowed:()=>navigationPilot()&&!heliosphere,cancel:cancelSpace,label:()=>t('navControls')});
+  const scale=bindScaleControls({prefix:'sol',$,listen,normal:navigationPilot,translate:t,onScale});
+  const immersive=bindImmersive({host:immersiveHost,stage,enter:$('solExpand'),exit:$('solExit'),
+    tools:$('solTools'),drawer:$('solDrawer'),controls:[scale.controls,$('solQuick'),$('solSecondary'),$('solZoom').parentElement,$('solFreeControls')],listen,
+    allowed:()=>navigationPilot()&&!heliosphere,cancel:cancelSpace,label:()=>t('navControls'),onClose:()=>onScale('leave')});
   function spacePoint(event){
     const r=canvas.getBoundingClientRect();
     return [event.clientX-r.left,event.clientY-r.top];
@@ -1722,6 +1731,17 @@ export function mountSolar(root) {
     $('solScene3d').hidden=view!=='3d';
     if(follow)center();
     localize();invalidate();
+  }
+  function arriveAtSun(){
+    // Keep an open mission or a distinct frame available exactly as the visitor left it.
+    if(system||voyager||galactic||beyond)return false;
+    switchView('3d');
+    cameraHistory3d.remember();
+    setFollow(false);
+    space={...space,focus:[...solarScale.anchor.origin],zoom:Math.log10(distance()/solarScale.standOff)};
+    resetFreeToOrbitPose();
+    localize();
+    return true;
   }
   listen($('sol2d'),'click',()=>{if(system)exitSystem('2d');else switchView('2d');});
   listen($('sol3d'),'click',()=>switchView('3d'));
@@ -1842,15 +1862,19 @@ export function mountSolar(root) {
   listen(reduced,'change',()=>{if (reduced.matches) suspend();updateClock();invalidate();});
   listen(document,'visibilitychange',()=>{if (document.hidden) suspend();else invalidate();});
   const resizeObserver = new ResizeObserver(resize);resizeObserver.observe(canvas);
-  const visibilityObserver = new IntersectionObserver(([entry])=>{
-    visible=entry.isIntersecting;
-    if (visible) invalidate();else suspend();
+  const visibilityObserver = new IntersectionObserver(entries=>{
+    const next=entries.at(-1).isIntersecting;
+    if(visible===next)return;
+    visible=next;
+    if(visible)invalidate();else suspend();
   });
   visibilityObserver.observe(canvas);
   const unsubscribe = onLanguageChange(localize);
   rebuildBodies();
   localize();
   return {
+    immersive,scale,arriveAtSun,cancelInput:cancelSpace,
+    focusView:()=>focusNavigationTarget(canvas),
     setActive(value) {
       if (value === active) return;
       active=value;

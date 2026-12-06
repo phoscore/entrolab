@@ -47,6 +47,16 @@ export function isCameraInput(event){
   return !event.defaultPrevented&&!event.isComposing&&!event.altKey&&!event.ctrlKey&&!event.metaKey;
 }
 
+// The viewport can move before IntersectionObserver delivers its next sample.
+export function focusedMapInViewport(canvas){
+  if(document.activeElement!==canvas)return false;
+  const {left,right,top,bottom,width,height}=canvas.getBoundingClientRect();
+  const viewport=window.visualViewport;
+  const x=viewport?.offsetLeft??0,y=viewport?.offsetTop??0;
+  return width>0&&height>0&&right>x&&bottom>y&&
+    left<x+(viewport?.width??window.innerWidth)&&top<y+(viewport?.height??window.innerHeight);
+}
+
 // Keep the control in view without re-centering a canvas that's already usable.
 export function focusNavigationTarget(target){
   target.focus({preventScroll:true});

@@ -444,7 +444,7 @@ test('A3 native Chromium fullscreen exit and Solar playback retain their state',
       const canvas=await open(p,key);
       const before=await state(p,key);
       await p.locator('#'+prefix+'Expand').click();
-      await p.waitForFunction(id=>document.fullscreenElement?.id===id,prefix+'Pilot');
+      await p.waitForFunction(id=>document.fullscreenElement?.contains(document.getElementById(id)),prefix+'Pilot');
       assert.deepEqual(cameraState(await state(p,key),key),cameraState(before,key));
       await p.evaluate(()=>document.exitFullscreen());
       await p.waitForFunction(()=>!document.querySelector('.ex-immersive-dialog[open]'));
@@ -581,7 +581,7 @@ for(const presentation of ['inline','immersive fallback','native fullscreen']){
           if(presentation==='immersive fallback')
             await p.evaluate(()=>Object.defineProperty(document,'fullscreenEnabled',{value:false}));
           await control('Expand').tap();
-          await p.waitForFunction(({id,native})=>document.fullscreenElement?.id===id||(!native&&
+        await p.waitForFunction(({id,native})=>document.fullscreenElement?.contains(document.getElementById(id))||(!native&&
             !document.fullscreenElement&&document.getElementById(id).hasAttribute('data-immersive')),
           {id:prefix+'Pilot',native:presentation==='native fullscreen'});
           await control('Tools').locator(':scope > summary').press('Enter');
@@ -779,7 +779,7 @@ for(const presentation of ['inline','immersive fallback','native fullscreen']){
           if(!native)await p.evaluate(()=>Object.defineProperty(document,'fullscreenEnabled',{value:false}));
           await control('Expand').tap();
           await p.waitForFunction(({id,native})=>document.getElementById(id).hasAttribute('data-immersive')&&
-            (native?document.fullscreenElement?.id===id:!document.fullscreenElement),{id:prefix+'Pilot',native});
+          (native?document.fullscreenElement?.contains(document.getElementById(id)):!document.fullscreenElement),{id:prefix+'Pilot',native});
         }
         await control('Free').press('Enter');
         await canvas.scrollIntoViewIfNeeded();
@@ -865,3 +865,54 @@ for(const presentation of ['inline','immersive fallback','native fullscreen']){
       }finally{await context.close();}
     });
 }
+
+test('B1 audit: a visible keyboard entry accepts the first flight key before the intersection notification',{timeout:30000},async()=>{
+  const {p,context}=await harness.lab({viewport:{width:390,height:640},isMobile:true,hasTouch:true});
+  try{
+    await p.evaluate(()=>{
+      const NativeObserver=window.IntersectionObserver;
+      const probe=window.auditMapVisibility={shown:{},hold:false,resume:null};
+      window.IntersectionObserver=class extends NativeObserver {
+        constructor(callback,options){
+          super((entries,observer)=>{
+            const entry=entries.at(-1),id=entry.target.id;
+            if(id!=='solCanvas'&&id!=='snCanvas'){callback(entries,observer);return;}
+            if(probe.hold&&entry.isIntersecting){
+              probe.resume=()=>callback(entries,observer);
+              return;
+            }
+            probe.shown[id]=entry.isIntersecting;
+            callback(entries,observer);
+          },options);
+        }
+      };
+    });
+    await chooseLab(p,'explorer','tap');
+    for(const [scene,prefix] of [['solar','sol'],['neighborhood','sn']]){
+      await open(p,scene);
+      const canvas=p.locator('#'+prefix+'Canvas');
+      await p.locator('#'+prefix+'Free').evaluate(button=>{
+        button.focus({preventScroll:true});
+        window.scrollBy(0,button.getBoundingClientRect().bottom-(innerHeight-4));
+      });
+      const id=prefix+'Canvas';
+      await p.waitForFunction(id=>window.auditMapVisibility.shown[id]===false,id);
+      await p.evaluate(()=>{window.auditMapVisibility.hold=true;});
+      await p.keyboard.press('Enter');
+      assert.equal(await canvas.evaluate(el=>document.activeElement===el),true);
+      await p.waitForFunction(()=>Boolean(window.auditMapVisibility.resume));
+      const from=(await state(p,scene)).free.position;
+      await p.keyboard.down('w');
+      try{
+        await p.evaluate(()=>{
+          const probe=window.auditMapVisibility;
+          probe.hold=false;
+          probe.resume();
+          probe.resume=null;
+        });
+        await p.waitForFunction(({scene,from})=>entrolabExplorer.inspect()[scene].free.position.some((value,i)=>value!==from[i]),
+          {scene,from},{timeout:2000});
+      }finally{await p.keyboard.up('w');}
+    }
+  }finally{await context.close();}
+});

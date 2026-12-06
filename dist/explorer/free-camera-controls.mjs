@@ -36,7 +36,7 @@ export function freeControlsMarkup(prefix,localize){
   </section>`;
 }
 
-export function bindFreeControls({canvas,controls,listen,enabled,look,move,wake,stop}){
+export function bindFreeControls({canvas,controls,listen,enabled,canStartKeys,look,move,wake,stop}){
   const keys=new Set(), pointers=new Map();
   let last=null;
   const release=()=>{
@@ -47,15 +47,13 @@ export function bindFreeControls({canvas,controls,listen,enabled,look,move,wake,
     last=null;
   };
   function onMapKey(event){
-    if(!enabled())return false;
-    const motion=motionKeys[event.code];
+    const motion=motionKeys[event.code], angles=lookKeys[event.key];
+    if((!motion&&!angles)||(!enabled()&&!canStartKeys()))return false;
     if(motion){
       event.preventDefault();
       if(!event.repeat||keys.has(event.code)){keys.add(event.code);wake();}
       return true;
     }
-    const angles=lookKeys[event.key];
-    if(!angles)return false;
     event.preventDefault();
     const scale=event.shiftKey ? .25 : 1;
     look(angles[0]*scale,angles[1]*scale);return true;

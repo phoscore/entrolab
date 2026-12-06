@@ -1,4 +1,4 @@
-import {isCameraInput, navigationButton} from './navigation.mjs';
+import {focusNavigationTarget, isCameraInput, navigationButton} from './navigation.mjs';
 
 export const immersiveCopy={
   navExpand:['Vollbild','Fullscreen'],
@@ -18,82 +18,136 @@ export function immersiveMarkup(prefix,localize){
   ${navigationButton(prefix,localize,'Exit','hidden')}`;
 }
 
-// Targets and controls retain their original nodes, listeners, and values.
-export function bindImmersive({stage,enter,exit,tools,drawer,controls,listen,allowed,cancel,label}){
+// One modal and one native fullscreen element survive spatial scene changes.
+export function createImmersiveHost(root,listen){
   const dialog=document.createElement('dialog');
   dialog.className='ex-immersive-dialog';
-  enter.setAttribute('aria-haspopup','dialog');
-  stage.after(dialog);
-  const slots=controls.map(element=>{
-    const slot=document.createComment('immersive control');
-    element.before(slot);
-    return slot;
-  });
-  let active=false,native=false,pending=false,scroll;
-  const settings=stage.querySelector('.ex-flight-settings');
-  let settingsWereOpen;
+  const surface=document.createElement('div');
+  surface.className='ex-immersive-surface';
+  const notice=document.createElement('p');
+  notice.className='ex-immersive-arrival';
+  notice.setAttribute('role','status');
+  surface.append(notice);dialog.append(surface);root.append(dialog);
+  let current=null,native=false,pending=false,opening;
+  let arrival,arrivalTimeout;
 
-  function close(restoreFocus=true){
-    if(!active)return;
-    active=false;native=false;
-    cancel();
-    if(document.fullscreenElement===stage)void document.exitFullscreen().catch(()=>{});
-    tools.open=false;tools.hidden=true;exit.hidden=true;
-    settings.open=settingsWereOpen;
-    enter.hidden=!allowed();
-    for(const [index,element] of controls.entries())slots[index].after(element);
-    stage.removeAttribute('data-immersive');
-    dialog.before(stage);
-    dialog.close();
-    if(restoreFocus&&!enter.hidden){
-      window.scrollTo({left:scroll[0],top:scroll[1],behavior:'instant'});
-      enter.focus({preventScroll:true});
-    }
+  function clearArrival(){
+    clearTimeout(arrivalTimeout);
+    arrival=null;
+    notice.textContent='';
   }
-  async function open(){
-    if(active||pending||!allowed())return;
-    cancel();
-    active=true;
-    scroll=[window.scrollX,window.scrollY];
-    settingsWereOpen=settings.open;
-    settings.open=true;
-    stage.dataset.immersive='';
-    enter.hidden=true;exit.hidden=false;tools.hidden=false;
-    dialog.append(stage);
-    drawer.append(...controls);
-    dialog.setAttribute('aria-label',label());
+
+  function show(panel){
+    clearArrival();
+    current?.detach();
+    current=panel;
+    panel.attach(surface);
+    dialog.setAttribute('aria-label',panel.label());
+  }
+  function close(restoreFocus=true){
+    if(!current)return;
+    const panel=current,session=opening;
+    current=null;native=false;
+    clearArrival();
+    panel.onClose();
+    panel.detach();
+    const leavingFullscreen=document.fullscreenElement===surface?document.exitFullscreen().catch(()=>{}):null;
+    dialog.close();
+    if(!restoreFocus)return;
+    const restore=()=>{
+      if(current||opening!==session||!panel.allowed()||!panel.enter.getClientRects().length)return;
+      if(panel===session.panel)window.scrollTo({left:session.x,top:session.y,behavior:'instant'});
+      focusNavigationTarget(panel.enter);
+    };
+    // Outside elements are still unfocusable until the browser has left fullscreen.
+    if(leavingFullscreen)void leavingFullscreen.then(restore);
+    else restore();
+  }
+  async function open(panel){
+    if(current||pending||!panel.allowed())return;
+    opening={panel,x:window.scrollX,y:window.scrollY};
+    show(panel);
     dialog.showModal();
-    exit.focus({preventScroll:true});
-    if(document.fullscreenEnabled&&typeof stage.requestFullscreen==='function'&&!document.fullscreenElement){
+    panel.exit.focus({preventScroll:true});
+    if(document.fullscreenEnabled&&typeof surface.requestFullscreen==='function'&&!document.fullscreenElement){
       pending=true;
       try{
-        await stage.requestFullscreen();
-        if(!active&&document.fullscreenElement===stage)await document.exitFullscreen();
+        await surface.requestFullscreen();
+        if(!current&&document.fullscreenElement===surface)await document.exitFullscreen();
       }catch{
         // A denied or unsupported request leaves the viewport modal active.
       }finally{pending=false;}
     }
   }
-  listen(enter,'click',()=>void open());
-  listen(exit,'click',()=>close());
-  listen(tools,'toggle',()=>{if(active&&!tools.open)cancel();});
   listen(dialog,'cancel',event=>{event.preventDefault();close();});
-  listen(stage,'keydown',event=>{
-    if(active&&event.key==='Escape'&&isCameraInput(event)){
-      event.preventDefault();
-      event.stopPropagation();
-      close();
+  listen(dialog,'keydown',event=>{
+    if(current&&event.key==='Escape'&&isCameraInput(event)){
+      event.preventDefault();event.stopPropagation();close();
     }
   },{capture:true});
   listen(document,'fullscreenchange',()=>{
-    if(!active)return;
-    if(document.fullscreenElement===stage)native=true;
+    if(!current)return;
+    if(document.fullscreenElement===surface)native=true;
     else if(native)close();
   });
-  return {close,update(){
-    if(active&&!allowed())close(false);
-    enter.hidden=active||!allowed();
-  }};
+  return {
+    open,
+    owns:panel=>current===panel,
+    close(panel,restoreFocus){if(current===panel)close(restoreFocus);},
+    transfer(from,to){if(current===from&&to.allowed())show(to);},
+    announce(panel,translate){
+      if(current!==panel)return false;
+      clearArrival();
+      arrival=translate;
+      notice.textContent=arrival();
+      arrivalTimeout=setTimeout(clearArrival,5000);
+      return true;
+    },
+    relabel(panel){
+      if(current!==panel)return;
+      dialog.setAttribute('aria-label',panel.label());
+      if(arrival&&notice.textContent!==arrival())notice.textContent=arrival();
+    },
+  };
+}
+
+// Targets and controls retain their original nodes, listeners, and values.
+export function bindImmersive({host,stage,enter,exit,tools,drawer,controls,listen,allowed,cancel,label,onClose}){
+  enter.setAttribute('aria-haspopup','dialog');
+  const home=document.createComment('immersive stage');
+  stage.before(home);
+  const slots=controls.map(element=>{
+    const slot=document.createComment('immersive control');
+    element.before(slot);
+    return slot;
+  });
+  const settings=stage.querySelector('.ex-flight-settings');
+  let settingsWereOpen;
+
+  const panel={allowed,label,enter,exit,onClose,
+    attach(surface){
+      cancel();settingsWereOpen=settings.open;settings.open=true;
+      stage.dataset.immersive='';
+      enter.hidden=true;exit.hidden=false;tools.hidden=false;
+      surface.append(stage);drawer.append(...controls);
+    },
+    detach(){
+      cancel();tools.open=false;tools.hidden=true;exit.hidden=true;
+      settings.open=settingsWereOpen;enter.hidden=!allowed();
+      for(const [index,element] of controls.entries())slots[index].after(element);
+      stage.removeAttribute('data-immersive');home.after(stage);
+    },
+    close(restoreFocus){host.close(panel,restoreFocus);},
+    update(){
+      if(host.owns(panel)&&!allowed())panel.close(false);
+      enter.hidden=host.owns(panel)||!allowed();
+      host.relabel(panel);
+    },
+  };
+  listen(enter,'click',()=>void host.open(panel));
+  listen(exit,'click',()=>panel.close());
+  listen(tools,'toggle',()=>{if(host.owns(panel)&&!tools.open)cancel();});
+  return panel;
 }
 
 export function wheelFlightSeconds(event,height){
