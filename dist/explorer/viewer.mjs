@@ -8,6 +8,8 @@ import {preferredStarName, systemFor} from './identities.mjs';
 import {searchKey} from './foundation/access.mjs';
 import {atlasControls, atlasSummary, atlasBrowse, mountAtlas} from './atlas-layer.mjs';
 import {desiControls, desiSummary, desiBrowse, mountDesi} from './desi-layer.mjs';
+import {createImmersiveHost} from './immersive-navigation.mjs';
+import {scaleCopy,solarScale,stellarScale} from './spatial-navigation.mjs';
 
 export function mountExplorer(root) {
   const t = key => translate(key, language());
@@ -64,13 +66,26 @@ export function mountExplorer(root) {
   const canvas = $('exCanvas'), ctx = canvas.getContext('2d');
   const listeners = new AbortController();
   const listen = (target, type, fn, options = {}) => target.addEventListener(type, fn, {...options, signal: listeners.signal});
+  const immersiveHost = createImmersiveHost(root,listen);
   let camera = homeCamera(), selected = null, data = null, sky = [], results = [], groups = [];
   let active = false, seen = true, disposed = false, frame = null, dirty = true;
   let session = null, loader = null, skyRevision = 0, searchRevision = 0;
   let loading = true, skyLoading = false, searchLoading = false, failed = false, searchFailed = false;
   let width = 1, height = 1, draws = 0, duration = 0;
-  let panelActive = false, mode = 'sky', solar = null, solarPending = false, solarStatus = 'solarLoad';
-  let neighborhood=null, neighborhoodPending=false, neighborhoodStatus='neighborhoodLoad';
+  let panelActive = false, mode = 'sky';
+  let previousScale = null, transition = null, scaleMessage = null;
+  const scenes = {
+    solar:{
+      scale:solarScale, panel:$('exSolarPanel'), status:'solarLoad',
+      load:async()=> (await import('./solar-view.mjs')).mountSolar,
+    },
+    neighborhood:{
+      scale:stellarScale, panel:$('exNeighborhoodPanel'), status:'neighborhoodLoad',
+      load:async()=> (await import('./neighborhood-view.mjs')).mountNeighborhood,
+    },
+  };
+  const modes=[['sky','Sky'],['solar','Solar'],['neighborhood','Neighborhood']];
+  const scaleText=key=>scaleCopy[key][language()==='en'?1:0];
   let gaiaExamples = new Set();
   const starName = object => preferredStarName(object, language());
   const atlas = mountAtlas(root, {
@@ -96,8 +111,8 @@ export function mountExplorer(root) {
       label.append(document.createTextNode(t(kind)));
       return label;
     }));
-    if (!solar && mode === 'solar') $('exSolarPanel').textContent = t(solarStatus);
-    if (!neighborhood && mode === 'neighborhood') $('exNeighborhoodPanel').textContent=t(neighborhoodStatus);
+    const scene=scenes[mode];
+    if(scene&&!scene.view)scene.panel.textContent=t(scene.status);
     atlas.localize();desi.localize();showList();showInspector();invalidate();
   }
 
@@ -447,50 +462,95 @@ export function mountExplorer(root) {
   function setActive(value) {
     if (disposed) return;
     panelActive = value;
+    if(!value)cancelTransition();
     setSkyActive(value && mode === 'sky');
-    solar?.setActive(value && mode === 'solar');
-    neighborhood?.setActive(value && mode === 'neighborhood');
+    for(const [id,scene] of Object.entries(scenes))scene.view?.setActive(value && mode === id);
   }
-  async function changeMode(next) {
+  function showMode(next) {
     mode = next;
-    const modes=[['sky','Sky'],['solar','Solar'],['neighborhood','Neighborhood']];
     for (const [key,id] of modes) {
       $('ex'+id+'Mode').setAttribute('aria-pressed',String(mode===key));
       $('ex'+id+'Panel').hidden=mode!==key;
     }
-    setActive(panelActive);
-    if (mode==='neighborhood') {
-      if(neighborhood||neighborhoodPending)return;
-      neighborhoodPending=true;neighborhoodStatus='neighborhoodLoad';
-      $('exNeighborhoodPanel').textContent=t(neighborhoodStatus);
-      try {
-        const {mountNeighborhood}=await import('./neighborhood-view.mjs');
+  }
+  async function ensureScene(id) {
+    const scene=scenes[id];
+    if(scene.view)return scene.view;
+    if(!scene.pending){
+      scene.status=id+'Load';scene.panel.textContent=t(scene.status);
+      scene.pending=scene.load().then(mount=>{
         if(disposed)return;
-        neighborhood=mountNeighborhood($('exNeighborhoodPanel'),{onSky:openSkyDirection});
-        neighborhood.setActive(panelActive&&mode==='neighborhood');
-      } catch {
-        if(!disposed) {
-          neighborhoodStatus='neighborhoodError';
-          $('exNeighborhoodPanel').textContent=t(neighborhoodStatus);
-        }
-      } finally {neighborhoodPending=false;}
+        scene.view=mount(scene.panel,{immersiveHost,onSky:openSkyDirection,onScale:action=>void changeScale(id,action)});
+        return scene.view;
+      }).catch(error=>{
+        scene.status=id+'Error';
+        if(!disposed)scene.panel.textContent=t(scene.status);
+        throw error;
+      }).finally(()=>{scene.pending=null;});
+    }
+    return scene.pending;
+  }
+  function updateScale() {
+    for(const [id,scene] of Object.entries(scenes)){
+      scene.view?.scale.update({
+        canReturn:mode===id&&previousScale!==null,
+        pending:transition?.from===id,
+        message:mode===id ? scaleMessage : null,
+      });
+    }
+  }
+  function cancelTransition() {
+    if(!transition)return;
+    transition.controller.abort();
+    transition=null;scaleMessage=null;
+    updateScale();
+  }
+  async function changeMode(next) {
+    cancelTransition();
+    if(mode!==next){previousScale=null;scaleMessage=null;}
+    showMode(next);setActive(panelActive);updateScale();
+    if(!scenes[next])return;
+    try {
+      const view=await ensureScene(next);
+      if(view&&mode===next&&panelActive)view.setActive(true);
+    }catch{ /* The selected panel shows the load error. */ }
+  }
+  async function changeScale(from,action) {
+    if(disposed||!panelActive||mode!==from)return;
+    const source=scenes[from].view;
+    if(action==='cancel'||action==='leave'){
+      const initiatingAction=transition?.action;
+      cancelTransition();
+      if(action==='cancel'&&initiatingAction)source.scale.focus(initiatingAction);
       return;
     }
-    if (mode!=='solar' || solar || solarPending) return;
-    solarPending = true;
-    solarStatus = 'solarLoad';
-    $('exSolarPanel').textContent = t(solarStatus);
+    if(transition)return;
+    const returning=action==='back';
+    const next=returning?previousScale:(from===solarScale.id?stellarScale.id:solarScale.id);
+    if(!next)return;
+    source.cancelInput();
+    const request={from,action,controller:new AbortController()};
+    transition=request;scaleMessage='scaleLoading';updateScale();
+    source.scale.focus('cancel');
     try {
-      const {mountSolar} = await import('./solar-view.mjs');
-      if (disposed) return;
-      solar = mountSolar($('exSolarPanel'));
-      solar.setActive(panelActive && mode === 'solar');
+      const destination=await ensureScene(next);
+      if(transition!==request)return;
+      if(!returning&&destination.prepareArrival)await destination.prepareArrival(request.controller.signal);
+      if(transition!==request)return;
+      const anchored=!returning&&destination.arriveAtSun();
+      previousScale=returning?null:from;
+      transition=null;scaleMessage=null;
+      showMode(next);
+      immersiveHost.transfer(source.immersive,destination.immersive);
+      setActive(panelActive);updateScale();
+      const announcement=anchored?(next===solarScale.id?'scaleSolarArrival':'scaleNeighborhoodArrival'):'scaleRestored';
+      $('exAnnouncement').textContent=scaleText(announcement);
+      destination.focusView();
     } catch {
-      if (!disposed) {
-        solarStatus = 'solarError';
-        $('exSolarPanel').textContent = t(solarStatus);
-      }
-    } finally {solarPending = false;}
+      if(transition!==request)return;
+      transition=null;scaleMessage='scaleError';updateScale();
+      source.scale.focus(action);
+    }
   }
   function openSkyDirection(row) {
     atlas.clearSelection();desi.clearSelection();selected=null;
@@ -561,7 +621,7 @@ export function mountExplorer(root) {
   localize();
   return {
     setActive,
-    inspect: () => ({active,mode,atlas:atlas.inspect(),desi:desi.inspect(),solar:solar?.inspect()??null,neighborhood:neighborhood?.inspect()??null,loading,failed,searchFailed,selected,camera:{...camera},draws,duration,scheduled:frame!==null,requests:loader?.active??0,queued:loader?.queued??0,cacheBytes:loader?.cache.byteLength??0,objectCount:data?.objects.length??0,groups:groups.map(g=>({x:g.x,y:g.y,ids:g.objects.map(o=>o.id)}))}),
-    dispose() {if(disposed)return;active=false;stop();atlas.dispose();desi.dispose();disposed=true;listeners.abort();solar?.dispose();neighborhood?.dispose();observer.disconnect();intersection.disconnect();unsubscribe();root.replaceChildren();},
+    inspect: () => ({active,mode,scale:{previous:previousScale,loading:transition!==null},atlas:atlas.inspect(),desi:desi.inspect(),solar:scenes.solar.view?.inspect()??null,neighborhood:scenes.neighborhood.view?.inspect()??null,loading,failed,searchFailed,selected,camera:{...camera},draws,duration,scheduled:frame!==null,requests:loader?.active??0,queued:loader?.queued??0,cacheBytes:loader?.cache.byteLength??0,objectCount:data?.objects.length??0,groups:groups.map(g=>({x:g.x,y:g.y,ids:g.objects.map(o=>o.id)}))}),
+    dispose() {if(disposed)return;cancelTransition();active=false;stop();atlas.dispose();desi.dispose();disposed=true;listeners.abort();for(const scene of Object.values(scenes))scene.view?.dispose();observer.disconnect();intersection.disconnect();unsubscribe();root.replaceChildren();},
   };
 }

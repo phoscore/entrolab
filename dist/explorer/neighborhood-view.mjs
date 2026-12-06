@@ -10,12 +10,14 @@ import {aimFree,aimTouchFree,freeSpeed,freeToOrbit,moveFree,orbitToFree} from '.
 import {bindFreeControls,freeControlsMarkup,freeCopy} from './free-camera-controls.mjs';
 import {cameraHistory,focusNavigationTarget,isCameraInput,navigationButton,navigationCopy,separation} from './navigation.mjs';
 import {bindImmersive,flightPinch,immersiveCopy,immersiveMarkup,wheelFlightSeconds} from './immersive-navigation.mjs';
+import {bindScaleControls,scaleCopy,scaleMarkup,sceneElements,stellarScale} from './spatial-navigation.mjs';
 const valueOf=(el,value)=>{if(el.textContent!==value)el.textContent=value;};
 const formatter=['de-DE','en-GB'].map(locale=>new Intl.NumberFormat(locale,{maximumSignificantDigits:8}));
 const copy={
   ...freeCopy,
   ...navigationCopy,
   ...immersiveCopy,
+  ...scaleCopy,
   observer:['Beobachter','Observer'],
   viewCenter:['Blickpunkt','View centre'],
   title:['Sonnenumgebung','Stellar Neighborhood'],
@@ -78,11 +80,10 @@ const copy={
   sun:['Sonne','Sun'],
 };
 
-export function mountNeighborhood(root,{onSky}) {
+export function mountNeighborhood(root,{onSky,immersiveHost,onScale}) {
   const lang=()=>language()==='en'?1:0;
   const t=key=>copy[key][lang()];
   const n=value=>formatter[lang()].format(value);
-  const $=id=>root.querySelector('#'+id);
   const el=(tag,content,className)=>{
     const item=document.createElement(tag);
     if(content!==undefined)item.textContent=content;
@@ -120,6 +121,7 @@ export function mountNeighborhood(root,{onSky}) {
             </div>
           </div>
           <p class="ex-camera-distance" id="snCameraDistance"></p>
+          ${scaleMarkup('sn','data-sn','scaleSolar')}
         </div>
         <div class="ex-map sn-map"><canvas id="snCanvas" tabindex="0" aria-describedby="snAxes snHelp snHow"></canvas></div>
         ${freeControlsMarkup('sn','data-sn')}
@@ -133,6 +135,8 @@ export function mountNeighborhood(root,{onSky}) {
         <section class="ex-inspector" aria-labelledby="snInspectorTitle"><h2 id="snInspectorTitle" data-sn="inspect"></h2><div id="snInspector"></div></section>
       </aside></div>
     </div>`;
+  const stage=root.querySelector('#snPilot');
+  const {byId:$,localized}=sceneElements(root,stage);
   $('snCredits').href=new URL('CREDITS.md',NEIGHBORHOOD_URL);
   const canvas=$('snCanvas'),ctx=canvas.getContext('2d'),list=$('snList'),search=$('snSearch'),inspector=$('snInspector');
   const controller=new AbortController();
@@ -250,10 +254,11 @@ export function mountNeighborhood(root,{onSky}) {
     $('snRetry').hidden=status!=='error';
   }
   function localize() {
-    for(const item of root.querySelectorAll('[data-sn]')) item.textContent=t(item.dataset.sn);
+    for(const item of localized('[data-sn]')) item.textContent=t(item.dataset.sn);
     $('snIn').setAttribute('aria-label',t('in'));$('snOut').setAttribute('aria-label',t('out'));
     canvas.setAttribute('aria-label',t('title')+' · 3D');
     cameraControls();
+    scale.update();immersive.update();
     refreshNames();
     valueOf($('snCut'),`r₅₀ ≤ ${n(NEIGHBORHOOD_RADIUS)} pc · Gaia G ≤ ${n(NEIGHBORHOOD_MAX_G)} mag`);
     showList();showDetail();summary();invalidate();
@@ -338,6 +343,11 @@ export function mountNeighborhood(root,{onSky}) {
       status='error';job=null;summary();
     }
   }
+  async function prepareArrival(signal) {
+    if(data)return;
+    const loaded=await loadNeighborhood(signal);
+    if(!signal.aborted&&!disposed)data=loaded;
+  }
   function stop() {
     job?.abort();job=null;
     detailRev++;loader?.dispose();loader=null;
@@ -404,6 +414,14 @@ export function mountNeighborhood(root,{onSky}) {
   const centerSun=()=>{
     cameraHistory3d.remember();pivot=-1;reposition({...currentOrbit(),focus:[0,0,0]});
   };
+  function arriveAtSun(){
+    cameraHistory3d.remember();
+    orbitDistance=baseDistance();
+    pivot=-1;
+    reposition(neighborhoodZoom({...currentOrbit(),focus:[...stellarScale.anchor.origin]},
+      Math.log10(orbitDistance/stellarScale.standOff)));
+    return true;
+  }
   const zoomTo=zoom=>setCamera(neighborhoodZoom(camera,zoom));
   const zoomBy=delta=>zoomTo(camera.zoom+delta);
   const pointers=new Map();
@@ -425,8 +443,9 @@ export function mountNeighborhood(root,{onSky}) {
     if(frame!==null)cancelAnimationFrame(frame);
     frame=null;stopMotion();
   }
-  const immersive=bindImmersive({stage:$('snPilot'),enter:$('snExpand'),exit:$('snExit'),
-    tools:$('snTools'),drawer:$('snDrawer'),controls:[root.querySelector('.sn-targets'),$('snSecondary'),$('snZoom').parentElement,$('snFreeControls')],listen,
+  const scale=bindScaleControls({prefix:'sn',$,listen,normal:()=>true,translate:t,onScale});
+  const immersive=bindImmersive({host:immersiveHost,stage,enter:$('snExpand'),exit:$('snExit'),
+    tools:$('snTools'),drawer:$('snDrawer'),controls:[scale.controls,root.querySelector('.sn-targets'),$('snSecondary'),$('snZoom').parentElement,$('snFreeControls')],listen,
     allowed:()=>true,cancel:stopMotion,label:()=>t('navControls')});
   listen(canvas,'pointerdown',event=>{
     if(event.button!==0||pointers.size>=(free&&event.pointerType!=='touch'?1:2))return;
@@ -537,7 +556,9 @@ export function mountNeighborhood(root,{onSky}) {
   intersection.observe(canvas);
   const unsubscribe=onLanguageChange(localize);
   localize();
-  return {setActive,inspect:()=>({active,status,unit,origin,sunVisible,pivot,free:free?{...free,position:[...free.position]}:null,freeLevel,camera:{...camera,focus:[...camera.focus]},total:data?.ids.length??0,visible,overlap,limited,markers:marks.length,
+  return {setActive,immersive,scale,prepareArrival,arriveAtSun,cancelInput:stopMotion,
+    focusView:()=>focusNavigationTarget(canvas),
+    inspect:()=>({active,status,unit,origin,sunVisible,pivot,free:free?{...free,position:[...free.position]}:null,freeLevel,camera:{...camera,focus:[...camera.focus]},total:data?.ids.length??0,visible,overlap,limited,markers:marks.length,
     sample:data?marks.slice(0,12).map(({row,x,y,depth,members})=>({id:idAt(row),x,y,depth,members:members.map(idAt)})):[],
     overlapSample:data?marks.filter(m=>m.members.length>1&&m.x>20&&m.x<width-20&&m.y>50&&m.y<height-40&&
       (!sunVisible||Math.hypot(m.x-origin[0],m.y-origin[1])>8)).slice(0,4)

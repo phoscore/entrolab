@@ -444,7 +444,7 @@ test('A3 native Chromium fullscreen exit and Solar playback retain their state',
       const canvas=await open(p,key);
       const before=await state(p,key);
       await p.locator('#'+prefix+'Expand').click();
-      await p.waitForFunction(id=>document.fullscreenElement?.id===id,prefix+'Pilot');
+      await p.waitForFunction(id=>document.fullscreenElement?.contains(document.getElementById(id)),prefix+'Pilot');
       assert.deepEqual(cameraState(await state(p,key),key),cameraState(before,key));
       await p.evaluate(()=>document.exitFullscreen());
       await p.waitForFunction(()=>!document.querySelector('.ex-immersive-dialog[open]'));
@@ -581,7 +581,7 @@ for(const presentation of ['inline','immersive fallback','native fullscreen']){
           if(presentation==='immersive fallback')
             await p.evaluate(()=>Object.defineProperty(document,'fullscreenEnabled',{value:false}));
           await control('Expand').tap();
-          await p.waitForFunction(({id,native})=>document.fullscreenElement?.id===id||(!native&&
+        await p.waitForFunction(({id,native})=>document.fullscreenElement?.contains(document.getElementById(id))||(!native&&
             !document.fullscreenElement&&document.getElementById(id).hasAttribute('data-immersive')),
           {id:prefix+'Pilot',native:presentation==='native fullscreen'});
           await control('Tools').locator(':scope > summary').press('Enter');
@@ -779,7 +779,7 @@ for(const presentation of ['inline','immersive fallback','native fullscreen']){
           if(!native)await p.evaluate(()=>Object.defineProperty(document,'fullscreenEnabled',{value:false}));
           await control('Expand').tap();
           await p.waitForFunction(({id,native})=>document.getElementById(id).hasAttribute('data-immersive')&&
-            (native?document.fullscreenElement?.id===id:!document.fullscreenElement),{id:prefix+'Pilot',native});
+          (native?document.fullscreenElement?.contains(document.getElementById(id)):!document.fullscreenElement),{id:prefix+'Pilot',native});
         }
         await control('Free').press('Enter');
         await canvas.scrollIntoViewIfNeeded();

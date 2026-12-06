@@ -503,6 +503,20 @@
   background: #07121f;
 }
 html:has(.ex-immersive-dialog[open]) { overflow: hidden; }
+#explorer .ex-immersive-surface { width: 100%; height: 100%; background: #07121f; }
+#explorer .ex-scale-controls:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem;
+  margin-block-start: .35rem;
+}
+#explorer .ex-scale-controls button { min-height: 36px; padding: .3rem .6rem; font-size: .82rem; }
+#explorer .ex-scale-controls > p { margin: 0; }
+#explorer .ex-immersive-drawer .ex-scale-controls { margin: 0; padding: .5rem; }
+@media (max-width:760px) {
+  #explorer .ex-scale-controls button { min-height: 44px; }
+}
 #explorer .ex-pilot[data-immersive] {
   position: relative;
   box-sizing: border-box;
