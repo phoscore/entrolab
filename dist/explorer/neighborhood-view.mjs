@@ -121,7 +121,7 @@ export function mountNeighborhood(root,{onSky,immersiveHost,onScale}) {
             </div>
           </div>
           <p class="ex-camera-distance" id="snCameraDistance"></p>
-          ${scaleMarkup('sn','data-sn','scaleSolar')}
+          ${scaleMarkup('sn','data-sn','neighborhood')}
         </div>
         <div class="ex-map sn-map"><canvas id="snCanvas" tabindex="0" aria-describedby="snAxes snHelp snHow"></canvas></div>
         ${freeControlsMarkup('sn','data-sn')}

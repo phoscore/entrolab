@@ -274,7 +274,7 @@ export function mountSolar(root,{immersiveHost,onScale}) {
             </div>
           </div>
           <p class="ex-camera-distance" id="solCameraDistance"></p>
-          ${scaleMarkup('sol','data-solar','scaleNeighborhood')}
+          ${scaleMarkup('sol','data-solar','solar')}
         </div>
         <div class="ex-map ex-solar-map"><canvas id="solCanvas" tabindex="0" aria-describedby="solHelp solLimit"></canvas></div>
         ${freeControlsMarkup('sol','data-solar')}
@@ -1347,6 +1347,7 @@ export function mountSolar(root,{immersiveHost,onScale}) {
   function renderSpace() {
     ctx.clearRect(0,0,width,height);
     const baseDistance=distance();
+    const symbolFactor=navigationPilot()?Math.min(1,.80+.20*Math.max(0,width-280)/390):1;
     const screen=spaceProjector(free?{...free,nearPlane:freeNear(free)}:space,width,height,baseDistance);
     const entries=current();
     if(beyond)paintBelts(ctx,screen,beyond.belts);
@@ -1364,7 +1365,7 @@ export function mountSolar(root,{immersiveHost,onScale}) {
       const planet=contextPlanet(body.id);
       const maxSymbol=beyond?(body.id==='sun'?11:7):outerLocal()?(body.id===system?16:7):galactic?body.size:system?28:52;
       const radius=body.small?body.size:planet?Math.min(4,.9+p.pixelsPerAU*.5):voyager?body.size:
-        enlarged?Math.min(maxSymbol,Math.max(2,body.size*baseDistance/p.depth)):
+        enlarged?Math.max(2,Math.min(maxSymbol,body.size*baseDistance/p.depth)*symbolFactor):
           Math.min(free?Math.max(width,height)*2:Infinity,radiusAU(body)*p.pixelsPerAU);
       const chosen=selected===body.id;
       return {body,x:p.x,y:p.y,depth:p.depth,radius,selected:chosen,

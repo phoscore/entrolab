@@ -9,7 +9,7 @@ import {searchKey} from './foundation/access.mjs';
 import {atlasControls, atlasSummary, atlasBrowse, mountAtlas} from './atlas-layer.mjs';
 import {desiControls, desiSummary, desiBrowse, mountDesi} from './desi-layer.mjs';
 import {createImmersiveHost} from './immersive-navigation.mjs';
-import {scaleCopy,solarScale,stellarScale} from './spatial-navigation.mjs';
+import {galacticScale,scaleCopy,solarScale,stellarScale} from './spatial-navigation.mjs';
 
 export function mountExplorer(root) {
   const t = key => translate(key, language());
@@ -25,7 +25,9 @@ export function mountExplorer(root) {
       <button type="button" id="exSkyMode" data-ex="skyMode" aria-pressed="true" aria-controls="exSkyPanel"></button>
       <button type="button" id="exSolarMode" data-ex="solarMode" aria-pressed="false" aria-controls="exSolarPanel"></button>
       <button type="button" id="exNeighborhoodMode" data-ex="neighborhoodMode" aria-pressed="false" aria-controls="exNeighborhoodPanel"></button>
+      <button type="button" id="exMilkyWayMode" data-ex="milkyWayMode" aria-pressed="false" aria-controls="exMilkyWayPanel"></button>
     </div>
+    <div id="exMilkyWayPanel" hidden></div>
     <div id="exSolarPanel" hidden></div>
     <div id="exNeighborhoodPanel" hidden></div>
     <div id="exSkyPanel">
@@ -73,7 +75,7 @@ export function mountExplorer(root) {
   let loading = true, skyLoading = false, searchLoading = false, failed = false, searchFailed = false;
   let width = 1, height = 1, draws = 0, duration = 0;
   let panelActive = false, mode = 'sky';
-  let previousScale = null, transition = null, scaleMessage = null;
+  let scaleHistory = [], transition = null, scaleMessage = null;
   const scenes = {
     solar:{
       scale:solarScale, panel:$('exSolarPanel'), status:'solarLoad',
@@ -83,8 +85,12 @@ export function mountExplorer(root) {
       scale:stellarScale, panel:$('exNeighborhoodPanel'), status:'neighborhoodLoad',
       module:'./neighborhood-view.mjs', mount:'mountNeighborhood', attempts:0,
     },
+    milkyWay:{
+      scale:galacticScale, panel:$('exMilkyWayPanel'), status:'milkyWayLoad',
+      module:'./milky-way-view.mjs', mount:'mountMilkyWay', attempts:0,
+    },
   };
-  const modes=[['sky','Sky'],['solar','Solar'],['neighborhood','Neighborhood']];
+  const modes=[['sky','Sky'],['solar','Solar'],['neighborhood','Neighborhood'],['milkyWay','MilkyWay']];
   const scaleText=key=>scaleCopy[key][language()==='en'?1:0];
   let gaiaExamples = new Set();
   const starName = object => preferredStarName(object, language());
@@ -483,7 +489,7 @@ export function mountExplorer(root) {
       if(scene.attempts++)url.searchParams.set('retry',`${Date.now()}-${scene.attempts}`);
       scene.pending=import(url.href).then(module=>{
         if(disposed)return;
-        scene.view=module[scene.mount](scene.panel,{immersiveHost,onSky:openSkyDirection,onScale:action=>void changeScale(id,action)});
+        scene.view=module[scene.mount](scene.panel,{immersiveHost,onSky:openSkyDirection,onScale:(action,target)=>void changeScale(id,action,target)});
         return scene.view;
       }).catch(error=>{
         scene.status=id+'Error';
@@ -496,7 +502,7 @@ export function mountExplorer(root) {
   function updateScale() {
     for(const [id,scene] of Object.entries(scenes)){
       scene.view?.scale.update({
-        canReturn:mode===id&&previousScale!==null,
+        canReturn:mode===id&&scaleHistory.length>0,
         pending:transition?.from===id,
         message:mode===id ? scaleMessage : null,
       });
@@ -510,7 +516,7 @@ export function mountExplorer(root) {
   }
   async function changeMode(next) {
     cancelTransition();
-    if(mode!==next){previousScale=null;scaleMessage=null;}
+    if(mode!==next){scaleHistory=[];scaleMessage=null;}
     showMode(next);setActive(panelActive);updateScale();
     if(!scenes[next])return;
     try {
@@ -518,21 +524,21 @@ export function mountExplorer(root) {
       if(view&&mode===next&&panelActive)view.setActive(true);
     }catch{ /* The selected panel shows the load error. */ }
   }
-  async function changeScale(from,action) {
+  async function changeScale(from,action,target) {
     if(disposed||!panelActive||mode!==from)return;
     const source=scenes[from].view;
     if(action==='cancel'||action==='leave'){
-      const initiatingAction=transition?.action;
+      const initiating=transition;
       cancelTransition();
-      if(action==='cancel'&&initiatingAction)source.scale.focus(initiatingAction);
+      if(action==='cancel'&&initiating)source.scale.focus(initiating.action,initiating.next);
       return;
     }
     if(transition)return;
     const returning=action==='back';
-    const next=returning?previousScale:(from===solarScale.id?stellarScale.id:solarScale.id);
-    if(!next)return;
+    const next=returning ? scaleHistory.at(-1) : target;
+    if(!scenes[from].scale.neighbors.includes(next))return;
     source.cancelInput();
-    const request={from,action,controller:new AbortController()};
+    const request={from,action,next,controller:new AbortController()};
     transition=request;scaleMessage='scaleLoading';updateScale();
     source.scale.focus('cancel');
     let destination;
@@ -542,20 +548,25 @@ export function mountExplorer(root) {
       if(!returning&&destination.prepareArrival)await destination.prepareArrival(request.controller.signal);
       if(transition!==request)return;
       const anchored=!returning&&destination.arriveAtSun();
-      previousScale=returning?null:from;
+      if(returning)scaleHistory.pop();
+      else {
+        // A fresh arrival on a visited level starts a new path. Back retraces it.
+        if(scaleHistory.includes(next))scaleHistory=[];
+        scaleHistory.push(from);
+      }
       transition=null;scaleMessage=null;
       showMode(next);
       immersiveHost.transfer(source.immersive,destination.immersive);
       setActive(panelActive);updateScale();
-      const announcement=anchored?(next===solarScale.id?'scaleSolarArrival':'scaleNeighborhoodArrival'):'scaleRestored';
-      const context=next===solarScale.id?'scaleSolarContext':'scaleNeighborhoodContext';
+      const {arrival,context}=scenes[next].scale;
+      const announcement=anchored?arrival:'scaleRestored';
       if(!immersiveHost.announce(destination.immersive,()=>scaleText(context)))
         $('exAnnouncement').textContent=scaleText(announcement);
       destination.focusView();
     } catch {
       if(transition!==request)return;
       transition=null;scaleMessage=destination?'scaleError':'scaleModuleError';updateScale();
-      source.scale.focus(action);
+      source.scale.focus(action,next);
     }
   }
   function openSkyDirection(row) {
@@ -570,6 +581,7 @@ export function mountExplorer(root) {
   listen($('exSkyMode'),'click',()=>void changeMode('sky'));
   listen($('exSolarMode'),'click',()=>void changeMode('solar'));
   listen($('exNeighborhoodMode'),'click',()=>void changeMode('neighborhood'));
+  listen($('exMilkyWayMode'),'click',()=>void changeMode('milkyWay'));
   const fit = () => {camera = homeCamera();changed();};
   listen($('exIn'), 'click', () => gestures.zoomBy(.25)); listen($('exOut'), 'click', () => gestures.zoomBy(-.25));
   listen($('exZoom'), 'input', () => gestures.zoomTo(Number($('exZoom').value)));
@@ -627,7 +639,7 @@ export function mountExplorer(root) {
   localize();
   return {
     setActive,
-    inspect: () => ({active,mode,scale:{previous:previousScale,loading:transition!==null},atlas:atlas.inspect(),desi:desi.inspect(),solar:scenes.solar.view?.inspect()??null,neighborhood:scenes.neighborhood.view?.inspect()??null,loading,failed,searchFailed,selected,camera:{...camera},draws,duration,scheduled:frame!==null,requests:loader?.active??0,queued:loader?.queued??0,cacheBytes:loader?.cache.byteLength??0,objectCount:data?.objects.length??0,groups:groups.map(g=>({x:g.x,y:g.y,ids:g.objects.map(o=>o.id)}))}),
+    inspect: () => ({active,mode,scale:{previous:scaleHistory.at(-1)??null,loading:transition!==null},atlas:atlas.inspect(),desi:desi.inspect(),solar:scenes.solar.view?.inspect()??null,neighborhood:scenes.neighborhood.view?.inspect()??null,milkyWay:scenes.milkyWay.view?.inspect()??null,loading,failed,searchFailed,selected,camera:{...camera},draws,duration,scheduled:frame!==null,requests:loader?.active??0,queued:loader?.queued??0,cacheBytes:loader?.cache.byteLength??0,objectCount:data?.objects.length??0,groups:groups.map(g=>({x:g.x,y:g.y,ids:g.objects.map(o=>o.id)}))}),
     dispose() {if(disposed)return;cancelTransition();active=false;stop();atlas.dispose();desi.dispose();disposed=true;listeners.abort();for(const scene of Object.values(scenes))scene.view?.dispose();observer.disconnect();intersection.disconnect();unsubscribe();root.replaceChildren();},
   };
 }

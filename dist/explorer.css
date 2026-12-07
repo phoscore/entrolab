@@ -613,3 +613,40 @@ html:has(.ex-immersive-dialog[open]) { overflow: hidden; }
   #explorer .ex-pilot .ex-camera-actions button[id$="Expand"] { margin-inline-start: 0; }
   #explorer .ex-pilot .ex-camera-actions:has(button[id$="Expand"]:not([hidden])) > button { grid-column: span 2; }
 }
+
+#explorer .mw-heading { margin: 0 0 .7rem; }
+#explorer .mw-heading h2 { margin: 0; }
+#explorer .mw-heading p { color: #b6cbd6; margin: .25rem 0 0; }
+#explorer .mw-map { height: clamp(20rem,58vh,37rem); background: #070f1c; }
+#explorer .mw-map canvas { touch-action: none; }
+#explorer .mw-legend {
+  display: flex; flex-wrap: wrap; gap: .3rem .85rem; list-style: none;
+  padding: .45rem .7rem; margin: 0; color: #c4d7e0; font-size: .75rem; background: #102430;
+}
+#explorer .mw-legend li { display: flex; align-items: center; gap: .38rem; }
+#explorer .mw-legend li::before { content: ''; width: .56rem; height: .56rem; border-radius: 50%; background: #83e3d2; }
+#explorer .mw-legend [data-kind=modeled]::before { width: .74rem; height: .15rem; border-radius: 0; background: #83b9e8; }
+#explorer .mw-legend [data-kind=illustrative]::before { background: #ac92b0; }
+#explorer .mw-legend .is-muted { opacity: .58; }
+#explorer .mw-targets { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: .45rem; padding: .5rem .65rem; }
+#explorer .mw-targets label { display: grid; min-width: 0; }
+#explorer .mw-targets select { min-width: 0; width: 100%; }
+#explorer .mw-targets :is(select,button), #explorer .mw-options button { min-height: 44px; }
+#explorer .mw-options { margin: .4rem .65rem; }
+#explorer .mw-options-body { display: grid; gap: .55rem; margin-top: .5rem; }
+#explorer .mw-layers { display: grid; gap: .3rem; }
+#explorer .mw-layers label { display: flex; align-items: center; gap: .4rem; }
+#explorer .mw-help { margin: .45rem .65rem; }
+#explorer .mw-load:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; padding: .35rem .65rem; }
+#explorer #mwPilot[data-immersive] .mw-map { height: auto; }
+#explorer #mwPilot[data-immersive] .ex-camera-distance {
+  position: static; margin: 0; padding: .18rem .45rem; border-radius: 0; font-size: .72rem;
+}
+#explorer #mwPilot[data-immersive] .mw-legend { flex: 0 0 auto; }
+@media (max-width:760px) {
+  #explorer .ex-mode-bar:has(#exMilkyWayMode) { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #explorer .ex-mode-bar:has(#exMilkyWayMode) button { min-height: 44px; }
+  #explorer .mw-legend { font-size: .7rem; padding-block: .28rem; }
+}
+#explorer .mw-legend .mw-legend-title { color: #edf6fa; font-weight: 650; }
+#explorer .mw-legend .mw-legend-title::before { content: none; }

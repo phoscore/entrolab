@@ -1,0 +1,17 @@
+{
+  "release": "milky-way-2021.1",
+  "schema": 1,
+  "frame": "entrolab-sgr-a-galactocentric-1",
+  "unit": "kpc",
+  "positionsEpoch": "Gaia EDR3 J2016.0",
+  "count": 144,
+  "source": {
+    "captureSha256": "144d7242fe995d19d26beb8b73780663ff7ded61317da3c13d845980c4da5508",
+    "membersZip": "9eafa2e10afc031790cfe36ed8545aa6336cc87c317fab167e9cea9dacbd0748",
+    "paperSource": "406a18fad1cf251a1e3c46d2138acf3e33a5be70b4d3fceacdc3da6e821dc575"
+  },
+  "catalogue": {
+    "bytes": 19213,
+    "sha256": "c4591a7d282610b371172b479c51bcbd631a8e6aaa5854ee1f3dd5505456b491"
+  }
+}
